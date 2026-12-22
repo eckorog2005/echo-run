@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_DELAY_TICKS, ROUND_TICKS } from '../../src/game/constants.ts';
+import {
+  CARD_DELAY_TICKS,
+  RESUME_STEP_TICKS,
+  RESUME_TICKS,
+  ROUND_TICKS,
+} from '../../src/game/constants.ts';
+import { dailySeed } from '../../src/game/daily.ts';
 import type { Vec } from '../../src/game/model.ts';
+import { rerun } from '../../src/game/replay.ts';
+import { decodeRun } from '../../src/game/runCode.ts';
 import { Session, type RunResult, type SessionEvent } from '../../src/game/session.ts';
 import { memoryStore, type KeyValueStore } from '../../src/storage.ts';
 
@@ -98,7 +106,12 @@ describe('Session', () => {
     today = '2026-10-04';
     s.menu();
     expect(s.hud().best).toBe('–');
-    expect(s.titleInfo()).toEqual({ today: '2026-10-04', daily: null, shareLine: null });
+    expect(s.titleInfo()).toEqual({
+      today: '2026-10-04',
+      daily: null,
+      shareLine: null,
+      waiting: null,
+    });
     s.start('daily');
     expect(s.hud()).toMatchObject({ mode: 'Daily · 2026-10-04', best: '–' });
     expect(runToCard(s).outcome.kind).toBe('counted');
@@ -374,5 +387,262 @@ describe('Session replay', () => {
       for (const e of s.tick(STILL)) types.add(e.type);
     for (let i = 0; i < 5; i++) for (const e of s.tick(STILL)) types.add(e.type);
     expect([...types]).toEqual(['card']);
+  });
+});
+
+describe('Session daily claim', () => {
+  it('uses up the counted attempt when a daily run is left partway, keeping the orbs reached', () => {
+    const store = memoryStore();
+    const s = session(store);
+    s.start('daily');
+    tickUntil(s, 'collect', towardOrb);
+    for (let i = 0; i < 10; i++) s.tick(STILL);
+
+    const reloaded = session(store);
+    expect(reloaded.titleInfo()).toEqual({
+      today: TODAY,
+      daily: { score: 1, erased: 0, cause: { kind: 'left' } },
+      shareLine: `Echo Run ${TODAY} · 1 orb · left mid-run`,
+      waiting: null,
+    });
+    expect(reloaded.press('confirm')).toEqual({ start: 'endless' });
+    reloaded.start('daily');
+    expect(reloaded.hud().mode).toBe(`Daily · ${TODAY} · practice`);
+  });
+
+  it('counts a daily run left before any orb as no orbs', () => {
+    const store = memoryStore();
+    session(store).start('daily');
+    expect(session(store).titleInfo().daily).toEqual({
+      score: 0,
+      erased: 0,
+      cause: { kind: 'left' },
+    });
+  });
+
+  it('replaces the left mark with how the counted attempt really ended', () => {
+    const store = memoryStore();
+    const s = session(store);
+    s.start('daily');
+    const result = runToCard(s, towardOrb);
+    expect(result.outcome.kind).toBe('counted');
+    expect(session(store).titleInfo().daily).toEqual({
+      score: result.score,
+      erased: result.erased,
+      cause: result.cause,
+    });
+  });
+});
+
+describe('Session pause', () => {
+  it('freezes the run until a press, then counts down 3-2-1 before play resumes', () => {
+    const s = session();
+    s.start('endless');
+    for (let i = 0; i < 60; i++) s.tick(STILL);
+    expect(s.pause()).toBe(true);
+    const frozen = s.hud();
+    for (let i = 0; i < 600; i++) expect(s.tick({ x: 1, y: 0 })).toEqual([]);
+    expect(s.hud()).toEqual(frozen);
+    expect(s.scene()).toMatchObject({
+      banner: 'Paused · tap to resume',
+      bannerAlpha: 1,
+      pad: { kind: 'prompt', label: 'tap to resume' },
+    });
+
+    expect(s.press('skip')).toBe('resumed');
+    const shown: string[] = [];
+    for (let i = 0; i < RESUME_TICKS; i++) {
+      shown.push(s.scene().banner ?? '');
+      expect(s.scene().pad).toEqual({ kind: 'steer' });
+      s.tick({ x: 1, y: 0 });
+    }
+    expect([...new Set(shown)]).toEqual(['3', '2', '1']);
+    expect(shown.filter((b) => b === '2')).toHaveLength(RESUME_STEP_TICKS);
+    expect(s.hud()).toEqual(frozen);
+
+    s.tick(STILL);
+    expect(s.hud().timeLeft).toBeLessThan(frozen.timeLeft);
+    expect(s.scene().banner).not.toMatch(/Paused|^\d$/);
+  });
+
+  it('runs out of time after the same number of played ticks, however long it was paused', () => {
+    const s = session();
+    s.start('endless');
+    for (let i = 0; i < 100; i++) s.tick(STILL);
+    s.pause();
+    for (let i = 0; i < 1000; i++) s.tick(STILL);
+    s.press('confirm');
+    for (let i = 0; i < RESUME_TICKS; i++) s.tick(STILL);
+    expect(tickUntil(s, 'die').ticks).toBe(ROUND_TICKS - 100);
+  });
+
+  it('ignores presses during the countdown, and pausing again holds it', () => {
+    const s = session();
+    s.start('endless');
+    s.pause();
+    expect(s.pause()).toBe(false);
+    s.press('confirm');
+    s.tick(STILL);
+    expect(s.press('confirm')).toBeNull();
+    expect(s.pause()).toBe(true);
+    expect(s.scene().banner).toBe('Paused · tap to resume');
+  });
+
+  it('only pauses a run in play', () => {
+    const s = session();
+    expect(s.pause()).toBe(false);
+    s.start('endless');
+    tickUntil(s, 'die');
+    expect(s.pause()).toBe(false);
+    tickUntil(s, 'card');
+    s.watchReplay();
+    expect(s.pause()).toBe(false);
+  });
+
+  it('starts the next run unpaused', () => {
+    const s = session();
+    s.start('endless');
+    s.pause();
+    s.start('endless');
+    s.tick(STILL);
+    expect(s.hud().timeLeft).toBeLessThan(1);
+  });
+
+  it('reproduces a paused run from its run code', () => {
+    const s = session();
+    s.start('endless');
+    tickUntil(s, 'collect', towardOrb);
+    s.pause();
+    for (let i = 0; i < 300; i++) s.tick(STILL);
+    s.press('confirm');
+    const result = runToCard(s, towardOrb);
+    const log = decodeRun(result.runCode);
+    if (!log) throw new Error('unreadable run code');
+    const replayed = rerun(log.seed, log.inputs);
+    expect({ score: replayed.score, cause: replayed.cause }).toEqual({
+      score: result.score,
+      cause: result.cause,
+    });
+  });
+});
+
+describe('Session shared replays', () => {
+  function playedEndless(): RunResult {
+    const s = session();
+    s.start('endless');
+    return runToCard(s, towardOrb);
+  }
+
+  it('packs every finished run into a run code with its seed and daily date', () => {
+    const endless = playedEndless();
+    expect(decodeRun(endless.runCode)).toMatchObject({ seed: 42, day: null });
+
+    const s = session();
+    s.start('daily');
+    const daily = runToCard(s);
+    expect(decodeRun(daily.runCode)).toMatchObject({ seed: dailySeed(TODAY), day: TODAY });
+  });
+
+  it('plays a shared run back, then returns to the title', () => {
+    const result = playedEndless();
+    const s = session();
+    expect(s.openShared(result.runCode)).toBe('watching');
+    expect(s.screen).toBe('replay');
+    expect(s.waitingReplay()).toBeNull();
+    s.tick(STILL);
+    expect(s.scene().banner).toMatch(/^Shared replay · round 1 of \d+ · tap to skip$/);
+    expect(s.hud()).toMatchObject({
+      score: result.score,
+      mode: 'Shared replay · Endless',
+      timerLabel: 'Round 1 · Shared endless',
+    });
+    const menu = tickUntil(s, 'menu');
+    expect(menu.event).toEqual({ type: 'menu' });
+    expect(s.screen).toBe('title');
+    expect(s.tick(STILL)).toEqual([]);
+  });
+
+  it('goes to the title on the tick after a shared replay is skipped', () => {
+    const s = session();
+    s.openShared(playedEndless().runCode);
+    s.tick(STILL);
+    expect(s.press('skip')).toBe('skipped');
+    expect(s.screen).toBe('title');
+    expect(s.tick(STILL)).toEqual([{ type: 'menu' }]);
+  });
+
+  it("labels a shared daily with its date and leaves the viewer's own daily alone", () => {
+    const store = memoryStore();
+    const player = session(memoryStore(), '2026-10-01');
+    player.start('daily');
+    const code = runToCard(player).runCode;
+
+    const viewer = session(store);
+    expect(viewer.openShared(code)).toBe('watching');
+    expect(viewer.hud().mode).toBe('Shared replay · Daily · 2026-10-01');
+    tickUntil(viewer, 'menu');
+    expect(viewer.titleInfo().daily).toBeNull();
+    expect(store.get(`echo-daily:${TODAY}`)).toBeNull();
+  });
+
+  it('stays on the title for a code it cannot read', () => {
+    const s = session();
+    expect(s.openShared('not a code')).toBeNull();
+    expect(s.screen).toBe('title');
+    expect(s.waitingReplay()).toBeNull();
+    expect(s.watchShared()).toBe(false);
+  });
+});
+
+describe('Session play-first prompt', () => {
+  function todaysDailyCode(): string {
+    const player = session();
+    player.start('daily');
+    return runToCard(player, towardOrb).runCode;
+  }
+
+  it("keeps a link to today's daily waiting while the viewer's counted attempt is unplayed", () => {
+    const s = session();
+    expect(s.openShared(todaysDailyCode())).toBe('waiting');
+    expect(s.screen).toBe('title');
+    expect(s.titleInfo().waiting).toEqual({ day: TODAY, isToday: true, spoils: true });
+    expect(s.press('confirm')).toEqual({ start: 'daily' });
+  });
+
+  it('offers the waiting replay, no longer a spoiler, once the counted attempt is done', () => {
+    const s = session();
+    s.openShared(todaysDailyCode());
+    s.start('daily');
+    runToCard(s);
+    expect(s.waitingReplay()).toEqual({ day: TODAY, isToday: true, spoils: false });
+    s.menu();
+    expect(s.titleInfo().waiting?.spoils).toBe(false);
+
+    expect(s.watchShared()).toBe(true);
+    expect(s.screen).toBe('replay');
+    expect(s.hud().mode).toBe(`Shared replay · Daily · ${TODAY}`);
+    tickUntil(s, 'menu');
+    expect(s.waitingReplay()).toBeNull();
+    expect(s.titleInfo().waiting).toBeNull();
+  });
+
+  it('plays it anyway when asked, without touching the counted attempt', () => {
+    const store = memoryStore();
+    const s = session(store);
+    s.openShared(todaysDailyCode());
+    expect(s.watchShared()).toBe(true);
+    expect(s.screen).toBe('replay');
+    tickUntil(s, 'menu');
+    expect(s.titleInfo().daily).toBeNull();
+    expect(store.get(`echo-daily:${TODAY}`)).toBeNull();
+  });
+
+  it("plays straight away when the viewer has already used today's attempt", () => {
+    const store = memoryStore();
+    const s = session(store);
+    s.start('daily');
+    runToCard(s);
+    s.menu();
+    expect(s.openShared(todaysDailyCode())).toBe('watching');
   });
 });

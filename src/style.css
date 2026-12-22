@@ -288,6 +288,18 @@ canvas {
   user-select: text;
   -webkit-user-select: text;
 }
+.share span {
+  flex: 1;
+  min-width: 0;
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.share.play-first {
+  border-color: var(--orb);
+}
+.share.play-first span {
+  color: var(--text);
+}
 .headline {
   display: contents;
 }

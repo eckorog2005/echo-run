@@ -1,8 +1,8 @@
 import { ERASER_EVERY, ROUND_TICKS, TICK } from '../game/constants.ts';
-import type { RunResult, TitleInfo } from '../game/session.ts';
+import type { RunResult, TitleInfo, WaitingReplay } from '../game/session.ts';
 
-export type TitleAction = 'daily' | 'endless';
-export type DeathAction = 'again' | 'replay' | 'menu';
+export type TitleAction = 'daily' | 'endless' | 'shared';
+export type DeathAction = 'again' | 'replay' | 'menu' | 'shared';
 
 export interface Button<A extends string> {
   action: A;
@@ -15,12 +15,21 @@ export interface LegendItem {
   text: string;
 }
 
+/** The note about a replay link waiting to be watched, with the label of its Watch button. */
+export interface WaitingNote {
+  text: string;
+  button: string;
+  /** Asks the player to play first, because watching would show them today's course. */
+  playFirst: boolean;
+}
+
 export interface TitleCard {
   legend: readonly LegendItem[];
   today: string;
   /** Today's counted score, e.g. "3 orbs"; null until the counted attempt is done. */
   todayScore: string | null;
   shareLine: string | null;
+  waiting: WaitingNote | null;
   buttons: readonly Button<TitleAction>[];
 }
 
@@ -32,6 +41,7 @@ export interface DeathCard {
   /** The endless best after this run; null for daily runs. */
   best: number | null;
   shareLine: string | null;
+  waiting: WaitingNote | null;
   buttons: readonly Button<DeathAction>[];
 }
 
@@ -55,6 +65,18 @@ const BADGES: Record<RunResult['outcome']['kind'], DeathCard['badge']> = {
   plain: null,
 };
 
+export function waitingNote(w: WaitingReplay | null): WaitingNote | null {
+  if (!w) return null;
+  if (w.spoils)
+    return {
+      text: "Play first? This replay is of today's daily, so watching it now shows you the course before the run that counts.",
+      button: 'Watch anyway',
+      playFirst: true,
+    };
+  const run = w.isToday ? "today's daily" : w.day ? `the ${w.day} daily` : 'an endless run';
+  return { text: `A shared replay is waiting: ${run}.`, button: 'Watch', playFirst: false };
+}
+
 export function titleCard(info: TitleInfo): TitleCard {
   const played = info.daily;
   return {
@@ -70,6 +92,7 @@ export function titleCard(info: TitleInfo): TitleCard {
     today: info.today,
     todayScore: played ? plural(played.score, 'orb') : null,
     shareLine: played ? info.shareLine : null,
+    waiting: waitingNote(info.waiting),
     buttons: [
       { action: 'daily', label: played ? 'Practice daily' : 'Daily run', style: 'primary' },
       { action: 'endless', label: 'Endless', style: 'secondary' },
@@ -77,7 +100,7 @@ export function titleCard(info: TitleInfo): TitleCard {
   };
 }
 
-export function deathCard(result: RunResult): DeathCard {
+export function deathCard(result: RunResult, waiting: WaitingReplay | null = null): DeathCard {
   const { cause, score, erased, outcome } = result;
   const lead = cause.kind === 'time' ? `The orb fades after ${roundSeconds}. ` : '';
   const made =
@@ -91,6 +114,7 @@ export function deathCard(result: RunResult): DeathCard {
     summary: lead + made,
     best: result.mode === 'endless' ? result.best : null,
     shareLine: outcome.kind === 'counted' ? outcome.shareLine : null,
+    waiting: waitingNote(waiting),
     buttons: [
       { action: 'again', label: 'Run again', style: 'primary' },
       { action: 'replay', label: 'Watch replay', style: 'secondary' },

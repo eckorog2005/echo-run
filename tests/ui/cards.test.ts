@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ERASER_EVERY, ROUND_TICKS, TICK } from '../../src/game/constants.ts';
 import type { RunResult } from '../../src/game/session.ts';
-import { deathCard, titleCard } from '../../src/ui/cards.ts';
+import { deathCard, titleCard, waitingNote } from '../../src/ui/cards.ts';
 
 const result = (over: Partial<RunResult> = {}): RunResult => ({
   mode: 'endless',
@@ -10,6 +10,7 @@ const result = (over: Partial<RunResult> = {}): RunResult => ({
   score: 3,
   erased: 0,
   best: 7,
+  runCode: '',
   ...over,
 });
 
@@ -70,11 +71,12 @@ describe('deathCard', () => {
 });
 
 describe('titleCard', () => {
-  const fresh = { today: '2026-10-23', daily: null, shareLine: null };
+  const fresh = { today: '2026-10-23', daily: null, shareLine: null, waiting: null };
   const played = {
     today: '2026-10-23',
     daily: { score: 1, erased: 0, cause: { kind: 'time' } as const },
     shareLine: 'line',
+    waiting: null,
   };
 
   it('states the real round length and eraser cadence in the legend', () => {
@@ -93,5 +95,38 @@ describe('titleCard', () => {
   it("shows today's counted score and share line once played", () => {
     expect(titleCard(fresh)).toMatchObject({ todayScore: null, shareLine: null });
     expect(titleCard(played)).toMatchObject({ todayScore: '1 orb', shareLine: 'line' });
+  });
+});
+
+describe('waitingNote', () => {
+  it("asks the player to play first when the replay would show today's course", () => {
+    expect(waitingNote({ day: '2026-10-23', isToday: true, spoils: true })).toMatchObject({
+      button: 'Watch anyway',
+      playFirst: true,
+    });
+    expect(waitingNote({ day: '2026-10-23', isToday: true, spoils: true })?.text).toMatch(
+      /^Play first\?/,
+    );
+  });
+
+  it.each([
+    [{ day: '2026-10-23', isToday: true, spoils: false }, "today's daily"],
+    [{ day: '2026-10-20', isToday: false, spoils: false }, 'the 2026-10-20 daily'],
+    [{ day: null, isToday: false, spoils: false }, 'an endless run'],
+  ])('names the waiting replay %o', (waiting, run) => {
+    expect(waitingNote(waiting)).toEqual({
+      text: `A shared replay is waiting: ${run}.`,
+      button: 'Watch',
+      playFirst: false,
+    });
+  });
+
+  it('shows on the title and death cards only while a replay is waiting', () => {
+    const waiting = { day: null, isToday: false, spoils: false };
+    const info = { today: '2026-10-23', daily: null, shareLine: null };
+    expect(titleCard({ ...info, waiting: null }).waiting).toBeNull();
+    expect(titleCard({ ...info, waiting }).waiting?.button).toBe('Watch');
+    expect(deathCard(result()).waiting).toBeNull();
+    expect(deathCard(result(), waiting).waiting?.button).toBe('Watch');
   });
 });

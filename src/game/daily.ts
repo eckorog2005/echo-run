@@ -2,10 +2,13 @@ import type { DeathCause } from './model.ts';
 import { hashString } from './rng.ts';
 import type { KeyValueStore } from '../storage.ts';
 
+/** How a counted attempt ended: a death, or the player leaving it partway (closing or reloading the page). */
+export type DailyEnd = DeathCause | { kind: 'left' };
+
 export interface DailyRecord {
   score: number;
   erased: number;
-  cause: DeathCause;
+  cause: DailyEnd;
 }
 
 /** Local calendar date as YYYY-MM-DD. */
@@ -32,9 +35,16 @@ export function loadDaily(store: KeyValueStore, key: string): DailyRecord | null
   }
 }
 
-/** Saves only the first attempt of the day. Returns true if this attempt counted. */
-export function recordDaily(store: KeyValueStore, key: string, rec: DailyRecord): boolean {
-  if (loadDaily(store, key)) return false;
+export function saveDaily(store: KeyValueStore, key: string, rec: DailyRecord): void {
   store.set(storageKey(key), JSON.stringify(rec));
+}
+
+/**
+ * Claims the day's counted attempt as a daily run starts, saving it as left with no orbs until the run
+ * saves its progress. Returns false if the day's attempt was already used.
+ */
+export function claimDaily(store: KeyValueStore, key: string): boolean {
+  if (loadDaily(store, key)) return false;
+  saveDaily(store, key, { score: 0, erased: 0, cause: { kind: 'left' } });
   return true;
 }

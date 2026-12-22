@@ -22,6 +22,8 @@ export const INPUT_SCALE = 127;
 export const CARD_DELAY_TICKS = 45; // the death card appears this long after dying, while echoes keep looping
 export const REPLAY_SPEED = 3; // replay ticks per frame tick
 export const ERASER_BANNER_TICKS = 120; // how long the "eraser up" banner takes to fade
+export const RESUME_STEP_TICKS = 40; // each step of the 3-2-1 countdown after a pause
+export const RESUME_TICKS = 3 * RESUME_STEP_TICKS;
 
 export const ERASER_EVERY = 5; // an eraser appears on every 5th round
 

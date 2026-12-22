@@ -64,6 +64,14 @@ _Avoid_: Anchor, centre (for the base), stick on its own
 A finished run played back by re-simulating it from its seed and input log.
 _Avoid_: Playback, rewind
 
+**Run code**:
+A run's seed, daily date, and input log packed into a URL-safe string, with a format version. A **replay link** is the page URL carrying a run code; opening it plays a **shared replay**. A link to today's daily opened before the viewer's counted attempt becomes a **waiting replay** until they play first or choose to watch anyway.
+_Avoid_: Replay ID, save code, ghost data
+
+**Pause**:
+A run frozen mid-round because the page was hidden or the player asked. A press starts a short countdown before play resumes. Paused ticks are not part of the run.
+_Avoid_: Suspend, freeze
+
 ## Modes and records
 
 **Session**:
@@ -91,7 +99,7 @@ A run on the course seeded by the local date, shared by every player that day.
 _Avoid_: Daily challenge, seed of the day
 
 **Counted attempt**:
-The first daily run of the day: the only one whose result is saved and shared.
+The first daily run of the day: the only one whose result is saved and shared. It is claimed when it starts, so leaving it partway still uses it up.
 _Avoid_: Official run, ranked run
 
 **Practice run**:

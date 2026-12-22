@@ -4,14 +4,17 @@ import {
   GRACE_TICKS,
   LOW_TIME_LEFT,
   REPLAY_SPEED,
+  RESUME_STEP_TICKS,
+  RESUME_TICKS,
   ROUND_TICKS,
   TICK,
   WORLD_H,
   WORLD_W,
 } from './constants.ts';
-import { dailySeed, loadDaily, recordDaily, type DailyRecord } from './daily.ts';
+import { claimDaily, dailySeed, loadDaily, saveDaily, type DailyRecord } from './daily.ts';
 import type { DeathCause, Echo, GameState, StepEvent, Vec } from './model.ts';
-import { Replay } from './replay.ts';
+import { Replay, rerun } from './replay.ts';
+import { decodeRun, encodeRun, type RunLog } from './runCode.ts';
 import type { PadContent, Scene } from './scene.ts';
 import { shareText } from './share.ts';
 import { advanceEchoes, createGame, idle, step } from './sim.ts';
@@ -36,15 +39,18 @@ export interface RunResult {
   erased: number;
   /** Endless best after this run. */
   best: number;
+  /** The run packed for a replay link; see runCode.ts. */
+  runCode: string;
 }
 
-export type SessionEvent = StepEvent | { type: 'card'; result: RunResult };
+/** `menu` asks for the title card, after a shared replay ends. */
+export type SessionEvent = StepEvent | { type: 'card'; result: RunResult } | { type: 'menu' };
 
 /** Confirm is Space or Enter; skip is Escape or a tap on the stage. */
 export type Press = 'confirm' | 'skip';
 
-/** What a press did: skipped the replay, asks for a run to start, or nothing. */
-export type PressResult = 'skipped' | { start: Mode } | null;
+/** What a press did: skipped the replay, started the countdown out of a pause, asks for a run to start, or nothing. */
+export type PressResult = 'skipped' | 'resumed' | { start: Mode } | null;
 
 export interface Hud {
   score: number;
@@ -65,10 +71,23 @@ export interface Hud {
   timerLabel: string;
 }
 
+/** A replay link that was opened but not watched yet. */
+export interface WaitingReplay {
+  /** The daily date it was played on, or null for an endless run. */
+  day: string | null;
+  isToday: boolean;
+  /** Watching it now would show today's course before the counted attempt. */
+  spoils: boolean;
+}
+
+/** What opening a replay link did: started the replay, kept it waiting, or nothing (an unreadable code). */
+export type OpenShared = 'watching' | 'waiting' | null;
+
 export interface TitleInfo {
   today: string;
   daily: DailyRecord | null;
   shareLine: string | null;
+  waiting: WaitingReplay | null;
 }
 
 export interface SessionDeps {
@@ -83,6 +102,7 @@ const BEST_KEY = 'echo-best-endless';
 const SKIP_PROMPT = 'tap to skip';
 const STEER: PadContent = { kind: 'steer' };
 const SKIP_PAD: PadContent = { kind: 'prompt', label: SKIP_PROMPT };
+const RESUME_PAD: PadContent = { kind: 'prompt', label: 'tap to resume' };
 const TRAIL_LENGTH = 14;
 const EMPTY: number[] = [];
 
@@ -132,6 +152,13 @@ export class Session {
   /** Ticks until the death card is due; null once it has been shown. */
   private cardIn: number | null = null;
   private endlessBest: number;
+  /** Set while a run is paused: resumeIn is null while waiting for a press, then the countdown's ticks left. */
+  private paused: { resumeIn: number | null } | null = null;
+  /** Set while watching a replay from a shared link: the daily date it was played on, or null for endless. */
+  private shared: { day: string | null } | null = null;
+  /** A replay link opened but not watched yet; kept across runs until it is watched. */
+  private waiting: RunLog | null = null;
+  private menuDue = false;
   private readonly demo = demoEchoes();
   private demoTick = 0;
 
@@ -147,13 +174,66 @@ export class Session {
   start(mode: Mode): void {
     this.mode = mode;
     this.refreshDaily();
-    this.practice = mode === 'daily' && this.daily !== null;
+    // Claimed as the run starts, so leaving or reloading partway still uses up the counted attempt.
+    this.practice = mode === 'daily' && !claimDaily(this.deps.store, this.today);
     this.game = createGame(mode === 'daily' ? dailySeed(this.today) : this.deps.randomSeed());
     this.replay = null;
     this.result = null;
     this.trail = [];
     this.cardIn = null;
+    this.paused = null;
+    this.shared = null;
     this._screen = 'play';
+  }
+
+  /**
+   * Pauses the run in play, or stops a resume countdown; returns whether it did. A press starts the
+   * countdown, and play resumes when it ends.
+   */
+  pause(): boolean {
+    if (this._screen !== 'play' || this.paused?.resumeIn === null) return false;
+    this.paused = { resumeIn: null };
+    return true;
+  }
+
+  /**
+   * Opens a replay link. It plays straight away, unless it is today's daily and the player hasn't used
+   * today's counted attempt: then it waits on the title card, so they can play the course unseen first.
+   */
+  openShared(code: string): OpenShared {
+    const log = decodeRun(code);
+    if (!log) return null;
+    this.waiting = log;
+    this.refreshDaily();
+    if (this.waitingReplay()?.spoils) return 'waiting';
+    this.watchShared();
+    return 'watching';
+  }
+
+  /** The replay link waiting to be watched, if any. */
+  waitingReplay(): WaitingReplay | null {
+    if (!this.waiting) return null;
+    const { day } = this.waiting;
+    const isToday = day === this.today;
+    return { day, isToday, spoils: isToday && this.daily === null };
+  }
+
+  /** Plays the waiting replay link, then returns to the title; false if none is waiting. */
+  watchShared(): boolean {
+    const log = this.waiting;
+    if (!log) return false;
+    this.waiting = null;
+    this.mode = log.day ? 'daily' : 'endless';
+    this.practice = false;
+    this.shared = { day: log.day };
+    this.game = rerun(log.seed, log.inputs);
+    this.replay = new Replay(this.game);
+    this.result = null;
+    this.trail = [];
+    this.cardIn = null;
+    this.paused = null;
+    this._screen = 'replay';
+    return true;
   }
 
   /** Plays the finished run back; only valid on the dead screen. */
@@ -164,10 +244,15 @@ export class Session {
     this._screen = 'replay';
   }
 
-  /** Leaves the replay; the death card comes back on the next tick. */
+  /** Leaves the replay; the death card, or the title after a shared replay, comes back on the next tick. */
   skipReplay(): void {
     if (this._screen !== 'replay') return;
     this.replay = null;
+    if (this.shared) {
+      this.menu();
+      this.menuDue = true;
+      return;
+    }
     this._screen = 'dead';
     this.cardIn = 0;
   }
@@ -176,17 +261,25 @@ export class Session {
     this._screen = 'title';
     this.game = null;
     this.replay = null;
+    this.paused = null;
+    this.shared = null;
     this.refreshDaily();
   }
 
   /**
-   * Any press skips the replay. Confirm runs the shown card's main button: Daily run on the title until
-   * today's counted attempt is done, Endless after, and Run again on the death card.
+   * Any press skips the replay, or starts the countdown out of a pause. Confirm runs the shown card's main
+   * button: Daily run on the title until today's counted attempt is done, Endless after, and Run again on the
+   * death card.
    */
   press(kind: Press): PressResult {
     if (this._screen === 'replay') {
       this.skipReplay();
       return 'skipped';
+    }
+    if (this.paused) {
+      if (this.paused.resumeIn !== null) return null;
+      this.paused.resumeIn = RESUME_TICKS;
+      return 'resumed';
     }
     if (kind !== 'confirm') return null;
     if (this._screen === 'title') return { start: this.daily ? 'endless' : 'daily' };
@@ -202,12 +295,15 @@ export class Session {
   /** Advances one fixed tick. `input` only steers during play. */
   tick(input: Vec): SessionEvent[] {
     const events: SessionEvent[] = [];
-    if (this._screen === 'play' && this.game) {
+    if (this._screen === 'play' && this.paused) {
+      if (this.paused.resumeIn !== null && --this.paused.resumeIn <= 0) this.paused = null;
+    } else if (this._screen === 'play' && this.game) {
       const g = this.game;
       events.push(...step(g, input));
       this.pushTrail(g.player);
       if (events.some((e) => e.type === 'collect')) this.trail = [];
       if (g.over) this.finish(g);
+      else if (events.length && this.counted) this.saveDaily(g, { kind: 'left' });
     } else if (this._screen === 'dead' && this.game) {
       idle(this.game);
     } else if (this._screen === 'replay' && this.replay) {
@@ -227,7 +323,22 @@ export class Session {
       this.cardIn = null;
       events.push({ type: 'card', result: this.result });
     }
+    if (this.menuDue) {
+      this.menuDue = false;
+      events.push({ type: 'menu' });
+    }
     return events;
+  }
+
+  /** Whether the run in play is today's counted attempt. */
+  private get counted(): boolean {
+    return this.mode === 'daily' && !this.practice && !this.shared;
+  }
+
+  private saveDaily(g: GameState, cause: DailyRecord['cause']): DailyRecord {
+    const rec: DailyRecord = { score: g.score, erased: g.erased, cause };
+    saveDaily(this.deps.store, this.today, rec);
+    return rec;
   }
 
   private pushTrail(p: Vec): void {
@@ -248,11 +359,8 @@ export class Session {
     } else if (this.practice) {
       outcome = { kind: 'practice' };
     } else {
-      const rec: DailyRecord = { score: g.score, erased: g.erased, cause };
-      if (recordDaily(this.deps.store, this.today, rec)) {
-        this.daily = rec;
-        outcome = { kind: 'counted', shareLine: shareText(this.today, rec) };
-      }
+      this.daily = this.saveDaily(g, cause);
+      outcome = { kind: 'counted', shareLine: shareText(this.today, this.daily) };
     }
     this.result = {
       mode: this.mode,
@@ -261,6 +369,11 @@ export class Session {
       score: g.score,
       erased: g.erased,
       best: this.endlessBest,
+      runCode: encodeRun({
+        seed: g.seed,
+        day: this.mode === 'daily' ? this.today : null,
+        inputs: g.inputs,
+      }),
     };
     this._screen = 'dead';
     this.cardIn = CARD_DELAY_TICKS;
@@ -278,7 +391,12 @@ export class Session {
     const lastRun = running ?? g;
     const left = running ? timeLeft(running) : 0;
     const roundLabel = lastRun ? `Round ${lastRun.round + 1}` : '';
-    const modeName = daily ? `Daily${this.practice ? ' · practice' : ''}` : 'Endless';
+    const shared = this.shared;
+    const modeName = shared
+      ? `Shared ${daily ? 'daily' : 'endless'}`
+      : daily
+        ? `Daily${this.practice ? ' · practice' : ''}`
+        : 'Endless';
     return {
       score: g ? g.score : 0,
       echoes: g ? g.echoes.length : 0,
@@ -287,9 +405,11 @@ export class Session {
       mode:
         this._screen === 'title'
           ? ''
-          : daily
-            ? `Daily · ${this.today}${this.practice ? ' · practice' : ''}`
-            : 'Endless',
+          : shared
+            ? `Shared replay · ${shared.day ? `Daily · ${shared.day}` : 'Endless'}`
+            : daily
+              ? `Daily · ${this.today}${this.practice ? ' · practice' : ''}`
+              : 'Endless',
       roundLabel,
       timeLeft: left,
       secondsLeft: `${(left * ROUND_TICKS * TICK).toFixed(1)} s`,
@@ -300,7 +420,12 @@ export class Session {
 
   titleInfo(): TitleInfo {
     const { today, daily } = this;
-    return { today, daily, shareLine: daily ? shareText(today, daily) : null };
+    return {
+      today,
+      daily,
+      shareLine: daily ? shareText(today, daily) : null,
+      waiting: this.waitingReplay(),
+    };
   }
 
   scene(): Scene {
@@ -308,7 +433,7 @@ export class Session {
       const r = this.replay.state;
       return {
         ...this.runScene(r, true),
-        banner: `Replay · round ${this.replay.round + 1} of ${this.replay.rounds} · ${SKIP_PROMPT}`,
+        banner: `${this.shared ? 'Shared replay' : 'Replay'} · round ${this.replay.round + 1} of ${this.replay.rounds} · ${SKIP_PROMPT}`,
         bannerAlpha: 1,
         pad: SKIP_PAD,
       };
@@ -316,6 +441,8 @@ export class Session {
     if (this.game && (this._screen === 'play' || this._screen === 'dead')) {
       const g = this.game;
       const playing = this._screen === 'play';
+      if (playing && this.paused)
+        return { ...this.runScene(g, true), ...this.pauseOverlay(this.paused) };
       const fadeTicks = g.eraser ? ERASER_BANNER_TICKS : GRACE_TICKS;
       return {
         ...this.runScene(g, playing),
@@ -340,6 +467,19 @@ export class Session {
       numbered: false,
       banner: null,
       bannerAlpha: 0,
+      pad: STEER,
+    };
+  }
+
+  /** While paused: a prompt to tap, then the 3-2-1 countdown with the joystick back, so the thumb can settle. */
+  private pauseOverlay(p: {
+    resumeIn: number | null;
+  }): Pick<Scene, 'banner' | 'bannerAlpha' | 'pad'> {
+    if (p.resumeIn === null)
+      return { banner: 'Paused · tap to resume', bannerAlpha: 1, pad: RESUME_PAD };
+    return {
+      banner: String(Math.ceil(p.resumeIn / RESUME_STEP_TICKS)),
+      bannerAlpha: 1,
       pad: STEER,
     };
   }
