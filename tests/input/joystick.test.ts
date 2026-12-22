@@ -63,7 +63,12 @@ describe('Joystick', () => {
   it('rests at the centre of its zone while idle and starts from wherever the thumb lands', () => {
     const joy = new Joystick();
     joy.confine({ x: 12, y: 620, width: 366, height: 140 });
-    expect({ bx: joy.bx, by: joy.by, x: joy.x, y: joy.y }).toEqual({ bx: 195, by: 690, x: 195, y: 690 });
+    expect({ bx: joy.bx, by: joy.by, x: joy.x, y: joy.y }).toEqual({
+      bx: 195,
+      by: 690,
+      x: 195,
+      y: 690,
+    });
     expect(joy.vector()).toEqual({ x: 0, y: 0 });
 
     joy.press(1, { x: 120, y: 740 });
@@ -71,7 +76,12 @@ describe('Joystick', () => {
     expect(joy.vector().y).toBeCloseTo(-0.5, 5);
 
     joy.release(1);
-    expect({ bx: joy.bx, by: joy.by, x: joy.x, y: joy.y }).toEqual({ bx: 195, by: 690, x: 195, y: 690 });
+    expect({ bx: joy.bx, by: joy.by, x: joy.x, y: joy.y }).toEqual({
+      bx: 195,
+      by: 690,
+      x: 195,
+      y: 690,
+    });
   });
 
   it('ignores presses that start outside its zone, even if they drag into it', () => {

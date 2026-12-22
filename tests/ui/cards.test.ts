@@ -15,7 +15,10 @@ const result = (over: Partial<RunResult> = {}): RunResult => ({
 
 describe('deathCard', () => {
   it.each([
-    [{ kind: 'counted', shareLine: 'Echo Run · 3 orbs' }, { text: 'Daily result saved', muted: false }],
+    [
+      { kind: 'counted', shareLine: 'Echo Run · 3 orbs' },
+      { text: 'Daily result saved', muted: false },
+    ],
     [{ kind: 'practice' }, { text: 'Practice run', muted: true }],
     [{ kind: 'newBest' }, { text: 'New best', muted: false }],
     [{ kind: 'plain' }, null],
@@ -24,8 +27,13 @@ describe('deathCard', () => {
   });
 
   it('gives the share line only for a counted attempt', () => {
-    expect(deathCard(result({ mode: 'daily', outcome: { kind: 'counted', shareLine: 'line' } })).shareLine).toBe('line');
-    expect(deathCard(result({ mode: 'daily', outcome: { kind: 'practice' } })).shareLine).toBeNull();
+    expect(
+      deathCard(result({ mode: 'daily', outcome: { kind: 'counted', shareLine: 'line' } }))
+        .shareLine,
+    ).toBe('line');
+    expect(
+      deathCard(result({ mode: 'daily', outcome: { kind: 'practice' } })).shareLine,
+    ).toBeNull();
   });
 
   it('names the echo that caught the player', () => {
@@ -35,12 +43,16 @@ describe('deathCard', () => {
   it('explains a timeout using the real round length', () => {
     const card = deathCard(result({ cause: { kind: 'time' }, score: 0 }));
     expect(card.headline).toBe('Out of time');
-    expect(card.summary).toBe(`The orb fades after ${ROUND_TICKS * TICK} seconds. No orbs this time.`);
+    expect(card.summary).toBe(
+      `The orb fades after ${ROUND_TICKS * TICK} seconds. No orbs this time.`,
+    );
   });
 
   it('counts the echoes made and, when there were any, the ones erased', () => {
     expect(deathCard(result({ score: 1 })).summary).toBe('You made 1 echo.');
-    expect(deathCard(result({ score: 6, erased: 1 })).summary).toBe('You made 6 echoes and erased 1.');
+    expect(deathCard(result({ score: 6, erased: 1 })).summary).toBe(
+      'You made 6 echoes and erased 1.',
+    );
   });
 
   it('shows the endless best only for endless runs', () => {
@@ -50,17 +62,25 @@ describe('deathCard', () => {
 
   it('offers run again, replay, and menu, with run again first', () => {
     expect(deathCard(result()).buttons.map((b) => [b.action, b.style])).toEqual([
-      ['again', 'primary'], ['replay', 'secondary'], ['menu', 'ghost'],
+      ['again', 'primary'],
+      ['replay', 'secondary'],
+      ['menu', 'ghost'],
     ]);
   });
 });
 
 describe('titleCard', () => {
   const fresh = { today: '2026-10-23', daily: null, shareLine: null };
-  const played = { today: '2026-10-23', daily: { score: 1, erased: 0, cause: { kind: 'time' } as const }, shareLine: 'line' };
+  const played = {
+    today: '2026-10-23',
+    daily: { score: 1, erased: 0, cause: { kind: 'time' } as const },
+    shareLine: 'line',
+  };
 
   it('states the real round length and eraser cadence in the legend', () => {
-    const text = titleCard(fresh).legend.map((l) => l.text).join(' | ');
+    const text = titleCard(fresh)
+      .legend.map((l) => l.text)
+      .join(' | ');
     expect(text).toContain(`Reach it within ${ROUND_TICKS * TICK} seconds`);
     expect(text).toContain(`Every ${ERASER_EVERY}th round`);
   });
@@ -70,7 +90,7 @@ describe('titleCard', () => {
     expect(titleCard(played).buttons.map((b) => b.label)).toEqual(['Practice daily', 'Endless']);
   });
 
-  it('shows today\'s counted score and share line once played', () => {
+  it("shows today's counted score and share line once played", () => {
     expect(titleCard(fresh)).toMatchObject({ todayScore: null, shareLine: null });
     expect(titleCard(played)).toMatchObject({ todayScore: '1 orb', shareLine: 'line' });
   });

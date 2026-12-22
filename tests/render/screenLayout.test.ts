@@ -63,7 +63,11 @@ describe('ScreenLayout changes', () => {
 
   it('reports a new layout when the screen turns', () => {
     const { s, changes, m } = screen();
-    m.current = { stage: { width: 390, height: 763 }, viewport: { width: 390, height: 844 }, coarsePointer: true };
+    m.current = {
+      stage: { width: 390, height: 763 },
+      viewport: { width: 390, height: 844 },
+      coarsePointer: true,
+    };
     s.refresh();
     expect(changes).toHaveLength(2);
     expect(s.layout.kind).toBe('portrait');

@@ -43,7 +43,11 @@ export function createGame(seed: number): GameState {
  * Moves every echo to its position for this round tick. Returns the first live
  * echo touching `player`, if a player is given.
  */
-export function advanceEchoes(echoes: readonly Echo[], roundTick: number, player: Vec | null): Echo | null {
+export function advanceEchoes(
+  echoes: readonly Echo[],
+  roundTick: number,
+  player: Vec | null,
+): Echo | null {
   let killer: Echo | null = null;
   for (const e of echoes) {
     const len = e.path.length / 2;

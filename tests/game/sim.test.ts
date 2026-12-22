@@ -11,7 +11,12 @@ function toward(s: GameState, target: Vec): Vec {
   return len < 1 ? { x: 0, y: 0 } : { x: dx / len, y: dy / len };
 }
 
-function playUntil(s: GameState, done: (e: StepEvent[]) => boolean, pick: (s: GameState) => Vec, max = 5000): StepEvent[] {
+function playUntil(
+  s: GameState,
+  done: (e: StepEvent[]) => boolean,
+  pick: (s: GameState) => Vec,
+  max = 5000,
+): StepEvent[] {
   for (let i = 0; i < max; i++) {
     const ev = step(s, pick(s));
     if (done(ev) || s.over) return ev;
@@ -27,7 +32,11 @@ function echoAt(points: Vec[], n = 1): Echo {
 describe('step', () => {
   it('turns the route into an echo and resets the round when the orb is collected', () => {
     const s = createGame(1);
-    const ev = playUntil(s, (e) => e.some((x) => x.type === 'collect'), (g) => toward(g, g.orb));
+    const ev = playUntil(
+      s,
+      (e) => e.some((x) => x.type === 'collect'),
+      (g) => toward(g, g.orb),
+    );
     expect(ev[0]).toMatchObject({ type: 'collect', n: 1 });
     expect(s.score).toBe(1);
     expect(s.echoes).toHaveLength(1);
@@ -56,7 +65,11 @@ describe('step', () => {
     const s = createGame(1);
     const still = Array.from({ length: 200 }, () => ({ ...s.player }));
     s.echoes.push(echoAt(still, 3));
-    const ev = playUntil(s, (e) => e.length > 0, () => ({ x: 0, y: 0 }));
+    const ev = playUntil(
+      s,
+      (e) => e.length > 0,
+      () => ({ x: 0, y: 0 }),
+    );
     expect(ev[0]).toMatchObject({ type: 'die', cause: { kind: 'echo', n: 3 } });
     expect(s.roundTick).toBe(GRACE_TICKS + 1);
   });
@@ -66,7 +79,11 @@ describe('step', () => {
     const far = Array.from({ length: 200 }, () => ({ x: 20, y: 20 }));
     s.echoes.push(echoAt(far, 1), echoAt(far, 2));
     s.eraser = { x: s.player.x + 40, y: s.player.y };
-    const ev = playUntil(s, (e) => e.some((x) => x.type === 'erase'), () => ({ x: 1, y: 0 }));
+    const ev = playUntil(
+      s,
+      (e) => e.some((x) => x.type === 'erase'),
+      () => ({ x: 1, y: 0 }),
+    );
     expect(ev.find((x) => x.type === 'erase')).toMatchObject({ n: 1 });
     expect(s.echoes.map((e) => e.n)).toEqual([2]);
     expect(s.erased).toBe(1);
@@ -89,7 +106,9 @@ describe('step', () => {
     expect(a.score).toBe(b.score);
     expect(a.player).toEqual(b.player);
     expect(a.inputs).toEqual(b.inputs);
-    expect(a.echoes.map((e) => Array.from(e.path))).toEqual(b.echoes.map((e) => Array.from(e.path)));
+    expect(a.echoes.map((e) => Array.from(e.path))).toEqual(
+      b.echoes.map((e) => Array.from(e.path)),
+    );
   });
 
   it('logs each tick of input, snapped to the input grid', () => {

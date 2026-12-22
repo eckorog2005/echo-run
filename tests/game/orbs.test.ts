@@ -14,7 +14,10 @@ import type { Vec } from '../../src/game/model.ts';
 
 const dist = (a: Vec, b: Vec): number => Math.hypot(a.x - b.x, a.y - b.y);
 const inside = (p: Vec): boolean =>
-  p.x >= WALL_MARGIN - 1e-9 && p.x <= WORLD_W - WALL_MARGIN + 1e-9 && p.y >= WALL_MARGIN - 1e-9 && p.y <= WORLD_H - WALL_MARGIN + 1e-9;
+  p.x >= WALL_MARGIN - 1e-9 &&
+  p.x <= WORLD_W - WALL_MARGIN + 1e-9 &&
+  p.y >= WALL_MARGIN - 1e-9 &&
+  p.y <= WORLD_H - WALL_MARGIN + 1e-9;
 
 describe('buildCourse', () => {
   it('keeps every orb in range of the previous one and away from the walls', () => {

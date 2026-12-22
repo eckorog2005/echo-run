@@ -3,7 +3,10 @@ import type { Steering } from './steering.ts';
 
 /** Forwards keyboard and stage pointer events, in stage pixels, to the steering. */
 export class Input {
-  constructor(private readonly stage: HTMLElement, steering: Steering) {
+  constructor(
+    private readonly stage: HTMLElement,
+    steering: Steering,
+  ) {
     window.addEventListener('keydown', (e) => {
       if (steering.keyDown(e.code)) e.preventDefault();
     });

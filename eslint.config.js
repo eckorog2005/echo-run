@@ -16,8 +16,14 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         { selector: 'ExportDefaultDeclaration', message: 'Use named exports.' },
-        { selector: 'TSEnumDeclaration', message: 'Use a union of string literals instead of an enum.' },
-        { selector: 'TSModuleDeclaration[kind="namespace"]', message: 'Use ES modules instead of a namespace.' },
+        {
+          selector: 'TSEnumDeclaration',
+          message: 'Use a union of string literals instead of an enum.',
+        },
+        {
+          selector: 'TSModuleDeclaration[kind="namespace"]',
+          message: 'Use ES modules instead of a namespace.',
+        },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',

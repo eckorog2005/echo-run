@@ -26,6 +26,7 @@ Implemented:
 - `loadPadSide` / `savePadSide` in `src/render/padSide.ts` store `echo-pad-side` (default right; unknown values read as right). `Renderer.padSide` relays out at once. The title sheet shows a Left/Right toggle (44px, `aria-pressed`) on phones in both orientations, never on desktop.
 
 Checked in Chrome device emulation:
+
 - At 844×390 the pad is on the right by default. The toggle moves it to the left at once, stores `left`, and the choice survives a reload.
 - A drag that starts on the arena doesn't steer; a pad drag steers.
 - Rotating to portrait mid-drag releases the stick and the run continues.

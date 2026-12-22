@@ -87,7 +87,16 @@ export class Effects {
       const a = this.deps.random() * Math.PI * 2;
       const s = this.rand(speed * 0.3, speed);
       const life = this.rand(0.4, 0.9);
-      this.list.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: 0.9, color, r: this.rand(1.5, 3.5) });
+      this.list.push({
+        x,
+        y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s,
+        life,
+        max: 0.9,
+        color,
+        r: this.rand(1.5, 3.5),
+      });
     }
   }
 }
