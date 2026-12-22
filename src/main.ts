@@ -142,9 +142,15 @@ function showTitle(): void {
       : { side: screenLayout.padSide, choose: (side: PadSide) => screenLayout.choosePadSide(side) };
   overlay.showTitle(
     session.titleInfo(),
-    { daily: () => startRun('daily'), endless: () => startRun('endless') },
+    { daily: () => startRun('daily'), endless: () => startRun('endless'), shared: watchShared },
     padSide,
   );
+}
+
+function watchShared(): void {
+  if (!session.watchShared()) return;
+  fx.reset();
+  overlay.hide();
 }
 
 function startRun(mode: Mode): void {
@@ -165,12 +171,14 @@ function startReplay(): void {
 // ---------- Input that isn't steering ----------
 function press(kind: Press): boolean {
   const result = session.press(kind);
-  if (result && result !== 'skipped') startRun(result.start);
+  if (typeof result === 'object' && result) startRun(result.start);
   return result !== null;
 }
 
+const PAUSE_KEYS = new Set(['Escape', 'KeyP']);
 const PRESS_KEYS: Record<string, Press> = { Space: 'confirm', Enter: 'confirm', Escape: 'skip' };
 window.addEventListener('keydown', (e) => {
+  if (PAUSE_KEYS.has(e.code) && session.pause()) return e.preventDefault();
   const kind = PRESS_KEYS[e.code];
   if (!kind) return;
   // A focused button already handles its own Space and Enter.
@@ -181,19 +189,47 @@ stage.addEventListener('pointerdown', () => {
   audio.unlock();
   press('skip');
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) session.pause();
+});
+window.addEventListener('blur', () => session.pause());
 
 // ---------- Session events ----------
+function replayLink(code: string): string {
+  return `${location.origin}${location.pathname}#run=${code}`;
+}
+
 function handle(events: SessionEvent[]): void {
   fx.play(events);
   audio.play(events);
   for (const ev of events) {
+    if (ev.type === 'menu') showTitle();
     if (ev.type === 'card')
-      overlay.showDeath(ev.result, {
-        again: () => startRun(ev.result.mode),
-        replay: startReplay,
-        menu: showTitle,
-      });
+      overlay.showDeath(
+        ev.result,
+        {
+          again: () => startRun(ev.result.mode),
+          replay: startReplay,
+          menu: showTitle,
+          shared: watchShared,
+        },
+        replayLink(ev.result.runCode),
+        session.waitingReplay(),
+      );
   }
+}
+
+/**
+ * Opens a replay link, clearing it from the address bar so a reload goes to the title. Returns whether its
+ * replay started; a link to today's unplayed daily waits on the title card instead.
+ */
+function openSharedRun(): boolean {
+  const code = new URLSearchParams(location.hash.slice(1)).get('run');
+  if (code === null) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (session.openShared(code) !== 'watching') return false;
+  overlay.hide();
+  return true;
 }
 
 // ---------- Loop ----------
@@ -213,5 +249,5 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
-showTitle();
+if (!openSharedRun()) showTitle();
 requestAnimationFrame(frame);

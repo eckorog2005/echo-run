@@ -1,6 +1,13 @@
-import type { RunResult, TitleInfo } from '../game/session.ts';
+import type { RunResult, TitleInfo, WaitingReplay } from '../game/session.ts';
 import { parsePadSide, type PadSide } from '../render/view.ts';
-import { deathCard, titleCard, type Button, type DeathAction, type TitleAction } from './cards.ts';
+import {
+  deathCard,
+  titleCard,
+  type Button,
+  type DeathAction,
+  type TitleAction,
+  type WaitingNote,
+} from './cards.ts';
 
 const BUTTON_CLASS: Record<Button<string>['style'], string> = {
   primary: 'primary',
@@ -20,10 +27,28 @@ function buttons<A extends string>(list: readonly Button<A>[]): string {
 function shareBlock(line: string): string {
   return `
     <div class="share">
-      <code id="share-line">${line}</code>
-      <button class="ghost-btn" type="button" data-action="copy">Copy</button>
+      <code>${line}</code>
+      <button class="ghost-btn" type="button" data-copy="share">Copy</button>
     </div>`;
 }
+
+const REPLAY_LINK_BLOCK = `
+    <div class="share">
+      <span>Replay link: anyone who opens it watches this run</span>
+      <button class="ghost-btn" type="button" data-copy="link">Copy link</button>
+    </div>`;
+
+function waitingBlock(note: WaitingNote | null): string {
+  if (!note) return '';
+  return `
+    <div class="share${note.playFirst ? ' play-first' : ''}">
+      <span>${note.text}</span>
+      <button class="ghost-btn" type="button" data-action="shared">${note.button}</button>
+    </div>`;
+}
+
+/** Text each copy button puts on the clipboard, by its data-copy name. */
+type Copies = Partial<Record<'share' | 'link', string>>;
 
 function padSideToggle(side: PadSide): string {
   const option = (value: PadSide, label: string): string =>
@@ -47,32 +72,35 @@ export class Overlay {
     html: string,
     actions: Record<A, () => void>,
     kind: 'title' | 'death',
+    copies: Copies = {},
   ): void {
     this.el.innerHTML = `<div class="card ${kind}">${html}</div>`;
     this.el.hidden = false;
     this.el.scrollTop = 0;
     this.el.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((btn) => {
-      const name = btn.dataset.action ?? '';
-      const run = (actions as Record<string, (() => void) | undefined>)[name];
-      btn.addEventListener('click', name === 'copy' ? () => this.copy(btn) : () => run?.());
+      const run = (actions as Record<string, (() => void) | undefined>)[btn.dataset.action ?? ''];
+      btn.addEventListener('click', () => run?.());
+    });
+    this.el.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+      const text = copies[btn.dataset.copy as keyof Copies];
+      if (text !== undefined) btn.addEventListener('click', () => this.copy(btn, text));
     });
   }
 
-  private copy(btn: HTMLButtonElement): void {
-    const code = this.el.querySelector<HTMLElement>('#share-line');
-    if (!code) return;
+  /** Copies to the clipboard; without clipboard access, selects the text next to the button instead. */
+  private copy(btn: HTMLButtonElement, text: string): void {
     const selectText = (): void => {
+      const shown = btn.previousElementSibling;
+      if (!shown) return;
       const range = document.createRange();
-      range.selectNodeContents(code);
+      range.selectNodeContents(shown);
       const sel = window.getSelection();
       sel?.removeAllRanges();
       sel?.addRange(range);
       btn.textContent = 'Selected';
     };
     if (!navigator.clipboard) return selectText();
-    navigator.clipboard
-      .writeText(code.textContent ?? '')
-      .then(() => (btn.textContent = 'Copied'), selectText);
+    navigator.clipboard.writeText(text).then(() => (btn.textContent = 'Copied'), selectText);
   }
 
   showTitle(
@@ -84,7 +112,7 @@ export class Overlay {
     const dailySection = card.todayScore
       ? `<p>Today's run: <strong>${card.todayScore}</strong>. A new course unlocks tomorrow.</p>
          ${card.shareLine ? shareBlock(card.shareLine) : ''}`
-      : `<p>Today's course is the same for everyone. Your first daily run is the one that counts.</p>`;
+      : `<p>Today's course is the same for everyone. Your first daily run is the one that counts, even if you leave partway.</p>`;
     const legend = card.legend
       .map((l) => `<li><span class="dot ${l.dot}"></span><span>${l.text}</span></li>`)
       .join('\n        ');
@@ -98,6 +126,7 @@ export class Overlay {
         </ul>
       </div>
       <div class="play">
+        ${waitingBlock(card.waiting)}
         <div class="daily">
           <small>Daily · ${card.today}</small>
           ${dailySection}
@@ -110,6 +139,7 @@ export class Overlay {
       </div>`,
       actions,
       'title',
+      card.shareLine ? { share: card.shareLine } : {},
     );
     if (padSide) this.bindPadSide(padSide.choose);
   }
@@ -125,8 +155,13 @@ export class Overlay {
     }
   }
 
-  showDeath(result: RunResult, actions: Record<DeathAction, () => void>): void {
-    const card = deathCard(result);
+  showDeath(
+    result: RunResult,
+    actions: Record<DeathAction, () => void>,
+    replayLink: string,
+    waiting: WaitingReplay | null,
+  ): void {
+    const card = deathCard(result, waiting);
     const badge = card.badge
       ? `<span class="badge${card.badge.muted ? ' muted' : ''}">${card.badge.text}</span>`
       : '';
@@ -140,12 +175,15 @@ export class Overlay {
       </div>
       <p>${card.summary}${best}</p>
       ${card.shareLine ? shareBlock(card.shareLine) : ''}
+      ${REPLAY_LINK_BLOCK}
+      ${waitingBlock(card.waiting)}
       <div class="row">
         ${buttons(card.buttons)}
       </div>
       <span class="hint"><kbd>Space</kbd> runs again</span>`,
       actions,
       'death',
+      { share: card.shareLine ?? undefined, link: replayLink },
     );
   }
 }

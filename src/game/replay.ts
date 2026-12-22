@@ -2,6 +2,15 @@ import { INPUT_SCALE } from './constants.ts';
 import type { GameState, StepEvent } from './model.ts';
 import { createGame, step } from './sim.ts';
 
+/** Plays an input log on a fresh game from `seed`, as far as the run lasts. */
+export function rerun(seed: number, inputs: readonly number[]): GameState {
+  const game = createGame(seed);
+  for (let i = 0; i < inputs.length && !game.over; i += 2) {
+    step(game, { x: (inputs[i] ?? 0) / INPUT_SCALE, y: (inputs[i + 1] ?? 0) / INPUT_SCALE });
+  }
+  return game;
+}
+
 /** Ticks to linger on the final frame before the replay reports it is done. */
 const END_HOLD_TICKS = 45;
 

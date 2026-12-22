@@ -67,6 +67,7 @@ describe('Effects', () => {
           score: 0,
           erased: 0,
           best: 0,
+          runCode: '',
         },
       },
     ]);
