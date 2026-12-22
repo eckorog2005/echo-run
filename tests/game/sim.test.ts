@@ -133,6 +133,11 @@ describe('quantize', () => {
     expect(quantize(0)).toBe(0);
     for (let q = -INPUT_SCALE; q <= INPUT_SCALE; q++) expect(quantize(q / INPUT_SCALE)).toBe(q);
   });
+
+  it('never gives -0, so input logs round-trip exactly', () => {
+    expect(Object.is(quantize(-0.001), 0)).toBe(true);
+    expect(Object.is(quantize(-0), 0)).toBe(true);
+  });
 });
 
 describe('advanceEchoes', () => {

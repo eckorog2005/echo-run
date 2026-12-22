@@ -69,7 +69,8 @@ function die(s: GameState, cause: DeathCause): StepEvent {
 
 /** Snaps one axis of steering input to the input grid, as a whole step in -INPUT_SCALE..INPUT_SCALE. */
 export function quantize(v: number): number {
-  return Math.round(Math.max(-1, Math.min(1, v)) * INPUT_SCALE);
+  // `+ 0` turns -0 into 0 so an input log round-trips exactly through a run code.
+  return Math.round(Math.max(-1, Math.min(1, v)) * INPUT_SCALE) + 0;
 }
 
 /** Advances the game one fixed tick. Deterministic: same seed and inputs give the same run. */
