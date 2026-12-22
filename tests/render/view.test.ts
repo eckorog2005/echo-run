@@ -3,7 +3,8 @@ import { WORLD_H, WORLD_W } from '../../src/game/constants.ts';
 import type { Vec } from '../../src/game/model.ts';
 import { isPhone, layout, wrapText, type ArenaView, type Rect } from '../../src/render/view.ts';
 
-const view = (width: number, height: number): ArenaView => layout({ width, height }, false, 'right').view;
+const view = (width: number, height: number): ArenaView =>
+  layout({ width, height }, false, 'right').view;
 
 describe('layout', () => {
   it('fills a landscape desktop stage with the upright arena and leaves the HUD to the page', () => {
@@ -44,10 +45,22 @@ describe('layout', () => {
   });
 
   it('gives no steering pad to non-phones', () => {
-    const screens = [[390, 763], [375, 647], [844, 390], [1024, 724], [768, 1024]] as const;
+    const screens = [
+      [390, 763],
+      [375, 647],
+      [844, 390],
+      [1024, 724],
+      [768, 1024],
+    ] as const;
     for (const [width, height] of screens) {
       for (const side of ['left', 'right'] as const) {
-        expect(layout({ width, height }, false, side)).toMatchObject({ kind: 'stage', hud: null, timer: null, pad: null, sheet: null });
+        expect(layout({ width, height }, false, side)).toMatchObject({
+          kind: 'stage',
+          hud: null,
+          timer: null,
+          pad: null,
+          sheet: null,
+        });
       }
     }
   });
@@ -160,7 +173,11 @@ function expectTiled(l: ReturnType<typeof layout>, stage: { width: number; heigh
   }
   for (const [i, a] of regions.entries()) {
     for (const b of regions.slice(i + 1)) {
-      const apart = a.x + a.width <= b.x + 1e-9 || b.x + b.width <= a.x + 1e-9 || a.y + a.height <= b.y + 1e-9 || b.y + b.height <= a.y + 1e-9;
+      const apart =
+        a.x + a.width <= b.x + 1e-9 ||
+        b.x + b.width <= a.x + 1e-9 ||
+        a.y + a.height <= b.y + 1e-9 ||
+        b.y + b.height <= a.y + 1e-9;
       expect(apart).toBe(true);
     }
   }
@@ -183,7 +200,13 @@ describe('isPhone', () => {
 describe('ArenaView.bannerBox', () => {
   it('centres the banner along the top of the upright arena, where it always was', () => {
     const l = layout({ width: 1024, height: 724 }, false, 'right');
-    expect(l.view.bannerBox()).toEqual({ x: 512, y: 40, maxWidth: 952, fontSize: 14, lineHeight: 18 });
+    expect(l.view.bannerBox()).toEqual({
+      x: 512,
+      y: 40,
+      maxWidth: 952,
+      fontSize: 14,
+      lineHeight: 18,
+    });
   });
 
   it('centres the banner along the top of the rotated arena as the player sees it, not along its right side', () => {
@@ -200,8 +223,16 @@ describe('ArenaView.bannerBox', () => {
 describe('ArenaView', () => {
   const upright = layout({ width: 1024, height: 724 }, false, 'right');
   const rotated = layout({ width: 390, height: 763 }, true, 'right');
-  const views = [['upright', upright], ['rotated', rotated]] as const;
-  const corners: Vec[] = [{ x: 0, y: 0 }, { x: WORLD_W, y: 0 }, { x: 0, y: WORLD_H }, { x: WORLD_W, y: WORLD_H }];
+  const views = [
+    ['upright', upright],
+    ['rotated', rotated],
+  ] as const;
+  const corners: Vec[] = [
+    { x: 0, y: 0 },
+    { x: WORLD_W, y: 0 },
+    { x: 0, y: WORLD_H },
+    { x: WORLD_W, y: WORLD_H },
+  ];
 
   const expectClose = (actual: Vec, expected: Vec): void => {
     expect(actual.x).toBeCloseTo(expected.x, 6);
@@ -209,12 +240,14 @@ describe('ArenaView', () => {
   };
 
   it.each(views)('maps arena to stage and back to where it started (%s)', (_, l) => {
-    for (const p of [...corners, { x: 123, y: 456 }]) expectClose(l.view.toArena(l.view.toStage(p)), p);
+    for (const p of [...corners, { x: 123, y: 456 }])
+      expectClose(l.view.toArena(l.view.toStage(p)), p);
   });
 
   it.each(views)('draws the arena corners on the corners of the arena rect (%s)', (_, l) => {
     const drawn = corners.map((p) => l.view.toStage(p));
-    const xs = drawn.map((p) => p.x), ys = drawn.map((p) => p.y);
+    const xs = drawn.map((p) => p.x),
+      ys = drawn.map((p) => p.y);
     expect(Math.min(...xs)).toBeCloseTo(l.arena.x, 6);
     expect(Math.min(...ys)).toBeCloseTo(l.arena.y, 6);
     expect(Math.max(...xs)).toBeCloseTo(l.arena.x + l.arena.width, 6);
@@ -230,16 +263,24 @@ describe('ArenaView', () => {
   });
 
   // This is what keeps steering and drawing in agreement: dragging toward where a point is drawn steers toward it.
-  it.each(views)('maps a stage direction toward a drawn point to the arena direction toward that point (%s)', (_, l) => {
-    const from = { x: 500, y: 350 };
-    for (const to of [{ x: 700, y: 350 }, { x: 500, y: 100 }, { x: 300, y: 600 }]) {
-      const a = l.view.toStage(from), b = l.view.toStage(to);
-      const len = Math.hypot(b.x - a.x, b.y - a.y);
-      const dir = l.view.directionToArena({ x: (b.x - a.x) / len, y: (b.y - a.y) / len });
-      const want = Math.hypot(to.x - from.x, to.y - from.y);
-      expectClose(dir, { x: (to.x - from.x) / want, y: (to.y - from.y) / want });
-    }
-  });
+  it.each(views)(
+    'maps a stage direction toward a drawn point to the arena direction toward that point (%s)',
+    (_, l) => {
+      const from = { x: 500, y: 350 };
+      for (const to of [
+        { x: 700, y: 350 },
+        { x: 500, y: 100 },
+        { x: 300, y: 600 },
+      ]) {
+        const a = l.view.toStage(from),
+          b = l.view.toStage(to);
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const dir = l.view.directionToArena({ x: (b.x - a.x) / len, y: (b.y - a.y) / len });
+        const want = Math.hypot(to.x - from.x, to.y - from.y);
+        expectClose(dir, { x: (to.x - from.x) / want, y: (to.y - from.y) / want });
+      }
+    },
+  );
 
   it.each(views)('keeps a still direction exactly zero, never -0 (%s)', (_, l) => {
     expect(l.view.directionToArena({ x: 0, y: 0 })).toEqual({ x: 0, y: 0 });
@@ -250,7 +291,10 @@ describe('ArenaView', () => {
   it.each(views)('turns text inside the arena so it reads upright on the stage (%s)', (_, l) => {
     const { a, b, c, d } = l.view.transform;
     const turn = l.view.uprightTurn;
-    const baseline = { x: a * Math.cos(turn) + c * Math.sin(turn), y: b * Math.cos(turn) + d * Math.sin(turn) };
+    const baseline = {
+      x: a * Math.cos(turn) + c * Math.sin(turn),
+      y: b * Math.cos(turn) + d * Math.sin(turn),
+    };
     expect(baseline.x).toBeGreaterThan(0);
     expect(baseline.y).toBeCloseTo(0, 9);
   });
@@ -264,8 +308,10 @@ describe('wrapText', () => {
   });
 
   it('breaks between words when the text is wider than the arena', () => {
-    expect(wrapText('eraser up: grab it to delete your oldest echo', 250, measure))
-      .toEqual(['eraser up: grab it to', 'delete your oldest echo']);
+    expect(wrapText('eraser up: grab it to delete your oldest echo', 250, measure)).toEqual([
+      'eraser up: grab it to',
+      'delete your oldest echo',
+    ]);
   });
 
   it('keeps a single word that is too wide on its own line', () => {

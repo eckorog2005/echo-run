@@ -29,7 +29,14 @@ export class Audio {
     this.unlock();
   }
 
-  private tone(f: number, delay: number, dur: number, type: OscillatorType = 'sine', vol = 0.07, f2?: number): void {
+  private tone(
+    f: number,
+    delay: number,
+    dur: number,
+    type: OscillatorType = 'sine',
+    vol = 0.07,
+    f2?: number,
+  ): void {
     const ac = this.ac;
     if (this.muted || !ac) return;
     const t0 = ac.currentTime + delay;

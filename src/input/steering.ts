@@ -5,8 +5,14 @@ import { JOY_R, Joystick } from './joystick.ts';
 type Key = 'l' | 'r' | 'u' | 'd';
 
 const KEYMAP: Record<string, Key> = {
-  ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
-  ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd',
+  ArrowLeft: 'l',
+  KeyA: 'l',
+  ArrowRight: 'r',
+  KeyD: 'r',
+  ArrowUp: 'u',
+  KeyW: 'u',
+  ArrowDown: 'd',
+  KeyS: 'd',
 };
 
 /** The joystick as drawn: the knob is already clamped to `radius` from the base. */
@@ -26,9 +32,15 @@ export class Steering {
 
   get stick(): Stick {
     const { bx, by, x, y, active } = this.joy;
-    const dx = x - bx, dy = y - by;
+    const dx = x - bx,
+      dy = y - by;
     const k = Math.min(1, JOY_R / (Math.hypot(dx, dy) || 1));
-    return { base: { x: bx, y: by }, knob: { x: bx + dx * k, y: by + dy * k }, active, radius: JOY_R };
+    return {
+      base: { x: bx, y: by },
+      knob: { x: bx + dx * k, y: by + dy * k },
+      active,
+      radius: JOY_R,
+    };
   }
 
   press(id: number, p: Vec): boolean {

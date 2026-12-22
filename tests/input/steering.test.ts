@@ -3,7 +3,10 @@ import type { Vec } from '../../src/game/model.ts';
 import { Steering } from '../../src/input/steering.ts';
 import { layout, type Layout, type Size } from '../../src/render/view.ts';
 
-const screen = (stage: Size, phone: boolean): Layout => ({ ...layout(stage, phone, 'right'), stage });
+const screen = (stage: Size, phone: boolean): Layout => ({
+  ...layout(stage, phone, 'right'),
+  stage,
+});
 const desktop = screen({ width: 1024, height: 724 }, false);
 const portraitPhone = screen({ width: 390, height: 760 }, true);
 const landscapePhone = screen({ width: 844, height: 390 }, true);
@@ -171,7 +174,11 @@ describe('Steering', () => {
     const s = steering(landscapePhone);
     const c = padCentre(landscapePhone);
     s.press(1, c);
-    for (const p of [{ x: c.x + 300, y: c.y + 10 }, { x: c.x - 80, y: c.y - 200 }, { x: c.x + 5, y: c.y }]) {
+    for (const p of [
+      { x: c.x + 300, y: c.y + 10 },
+      { x: c.x - 80, y: c.y - 200 },
+      { x: c.x + 5, y: c.y },
+    ]) {
       s.move(1, p);
       const { base, knob, radius, active } = s.stick;
       expect(active).toBe(true);

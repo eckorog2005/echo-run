@@ -43,6 +43,7 @@ Nothing changes for the player. Behind that:
 Four changes, one PR each, in order: arena view, screen flow, cards, run feedback. Screen flow comes before cards because both change how the main loop builds card actions.
 
 **Arena view** (`src/render/view.ts`)
+
 - `ArenaView` becomes a class built by the layout function and carried on `Layout.view` as today, so ScreenLayout, Steering, and the Renderer still get it from the layout.
 - It owns one arena-to-stage transform and derives everything else from it: a canvas transform matrix for the Renderer, point mapping both ways, stage direction to arena direction (same length), the turn that keeps text upright inside the arena, and the banner box.
 - The Renderer no longer branches on `rotated`; Steering no longer stores it.
@@ -50,18 +51,21 @@ Four changes, one PR each, in order: arena view, screen flow, cards, run feedbac
 - ADR-0002 holds: display only, stays in render/ and input/.
 
 **Screen flow** (`src/game/session.ts`, `src/main.ts`)
+
 - The Session answers what a confirm press (Space/Enter) and a skip press (Escape, a tap on the stage) do on the current screen: skip the replay, or name the card's main action for the main loop to run. The title card's main-button rule moves here from the Overlay.
 - The Scene gains what the steering pad shows: the joystick, a prompt label, or nothing. The Session writes the "tap to skip" wording once for both the banner and the pad. The Renderer fills in the stick from Steering when the Scene says to steer.
 - The main loop's `playing || card` filter is deleted.
 - The pad-side toggle stays a screen layout matter in the main loop and ScreenLayout; the Session stays free of layout.
 
 **Cards** (`src/ui/cards.ts`, `src/ui/overlay.ts`)
+
 - A DOM-free module turns a `RunResult` or `TitleInfo` into card content: headline, badge, body, legend, and buttons. Which button Space presses stays with the Session (see Screen flow).
 - Actions are typed per card: `daily | endless` for the title card, `again | replay | menu` for the death card. The main loop passes handlers keyed by those types.
 - The round length and eraser cadence in the text come from `ROUND_TICKS`, `TICK`, and `ERASER_EVERY`.
 - The Overlay keeps the HTML, button wiring, copy-to-clipboard, and the pad-side toggle.
 
 **Run feedback** (`src/render/particles.ts`, `src/audio/audio.ts`, new `src/render/palette.ts`)
+
 - No new feedback module and no Audio port: Effects and Audio each take `StepEvent[]` and decide their own response.
 - The palette is read from the CSS once in `palette.ts` and shared by the Renderer and Effects; `Renderer.colors` goes away and the main loop stops touching Effects' fields.
 - Effects takes reduce-motion and a random source as dependencies; the main loop passes `matchMedia` and `Math.random`.

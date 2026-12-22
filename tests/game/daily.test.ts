@@ -10,10 +10,16 @@ describe('daily', () => {
 
   it('counts only the first attempt of the day', () => {
     const store = memoryStore();
-    expect(recordDaily(store, '2026-10-02', { score: 9, erased: 1, cause: { kind: 'time' } })).toBe(true);
-    expect(recordDaily(store, '2026-10-02', { score: 30, erased: 0, cause: { kind: 'time' } })).toBe(false);
+    expect(recordDaily(store, '2026-10-02', { score: 9, erased: 1, cause: { kind: 'time' } })).toBe(
+      true,
+    );
+    expect(
+      recordDaily(store, '2026-10-02', { score: 30, erased: 0, cause: { kind: 'time' } }),
+    ).toBe(false);
     expect(loadDaily(store, '2026-10-02')?.score).toBe(9);
-    expect(recordDaily(store, '2026-10-03', { score: 4, erased: 0, cause: { kind: 'time' } })).toBe(true);
+    expect(recordDaily(store, '2026-10-03', { score: 4, erased: 0, cause: { kind: 'time' } })).toBe(
+      true,
+    );
   });
 
   it('ignores corrupt saved data', () => {

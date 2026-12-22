@@ -49,6 +49,7 @@ Each of these rules can then be tested in Node through one interface.
 Three changes, done in order: screen layout owner, then steering (built against the new layout), then HUD formatting (independent).
 
 **Screen layout module**
+
 - New `ScreenLayout` module in the render area (ADR-0002: layout work stays in render/input, never in game rules).
 - Interface: the current layout, the current pad side, choosing a pad side, a refresh call, and an on-change callback that also fires once at startup with the initial layout.
 - Takes its dependencies like the Session does: the key-value store and a measure function returning the stage size, the viewport size, and whether the pointer is coarse. The main loop wires the `ResizeObserver` and `matchMedia` to `refresh()` in a few lines.
@@ -58,12 +59,14 @@ Three changes, done in order: screen layout owner, then steering (built against 
 - The layout gains the stage size so consumers don't measure separately.
 
 **Renderer**
+
 - Drops its layout, rotation, and pad-side getters, its pad-side setter, its resize observation, and its on-layout callback.
 - `draw` receives the layout and resizes its canvas when the layout's stage size changes.
 - Keeps exposing its colour palette (particle bursts in the main loop use it).
 - Stops importing the joystick class and the low-time threshold.
 
 **Steering module**
+
 - New pure `Steering` module in the input area, free of the DOM.
 - Interface: press, move, and release for pointers in stage pixels; key down, key up, and blur; relayout with a new screen layout; `direction(playing)` returning the steering vector in arena space; and a read-only stick (anchor, knob position already clamped to the joystick radius, active) for drawing.
 - `direction(playing)`: when `playing` is false it releases any held touch and returns zero. Presses that arrive while not playing are ignored. The main loop passes whether the Session's screen is play, so there is one source of truth; the `joystickEnabled` flag and the scattered `cancel()` calls go away.
@@ -75,6 +78,7 @@ Three changes, done in order: screen layout owner, then steering (built against 
 - The Renderer's steering pad view takes the stick value instead of the joystick object; the joystick radius comes from the steering module alongside it.
 
 **HUD formatting**
+
 - `Session.hud()` returns every field ready to display: a round label replaces the numeric round, plus a seconds-left string (one decimal, e.g. `4.2 s`) and a low-time flag. The time-left fraction stays for the bar width. The main loop only assigns text, widths, and classes.
 - The low-time threshold moves to the game constants.
 - The Scene gains a low-time flag so the orb ring and the timer bar use the same check; the Renderer no longer compares against the threshold.

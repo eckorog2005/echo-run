@@ -28,10 +28,21 @@ export const CENTER: Readonly<Vec> = { x: WORLD_W / 2, y: WORLD_H / 2 };
 const dist = (a: Vec, b: Vec): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 function inBounds(p: Vec): boolean {
-  return p.x >= WALL_MARGIN && p.x <= WORLD_W - WALL_MARGIN && p.y >= WALL_MARGIN && p.y <= WORLD_H - WALL_MARGIN;
+  return (
+    p.x >= WALL_MARGIN &&
+    p.x <= WORLD_W - WALL_MARGIN &&
+    p.y >= WALL_MARGIN &&
+    p.y <= WORLD_H - WALL_MARGIN
+  );
 }
 
-function pickPoint(rng: () => number, ok: (p: Vec) => boolean, origin: Vec, minR: number, maxR: number): Vec {
+function pickPoint(
+  rng: () => number,
+  ok: (p: Vec) => boolean,
+  origin: Vec,
+  minR: number,
+  maxR: number,
+): Vec {
   for (let i = 0; i < 200; i++) {
     const p = {
       x: WALL_MARGIN + rng() * (WORLD_W - WALL_MARGIN * 2),

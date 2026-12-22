@@ -56,7 +56,10 @@ describe('Session', () => {
     expect(s.screen).toBe('play');
     expect(s.hud().mode).toBe(`Daily · ${TODAY}`);
     const result = runToCard(s);
-    expect(result.outcome).toEqual({ kind: 'counted', shareLine: `Echo Run ${TODAY} · 0 orbs · out of time` });
+    expect(result.outcome).toEqual({
+      kind: 'counted',
+      shareLine: `Echo Run ${TODAY} · 0 orbs · out of time`,
+    });
     expect(result.cause).toEqual({ kind: 'time' });
     expect(s.titleInfo().daily).toEqual({ score: 0, erased: 0, cause: { kind: 'time' } });
   });
@@ -76,7 +79,7 @@ describe('Session', () => {
     expect(s.hud()).toMatchObject({ bestLabel: 'Today', best: '0' });
   });
 
-  it('shows the day\'s saved score as soon as the counted attempt ends', () => {
+  it("shows the day's saved score as soon as the counted attempt ends", () => {
     const s = session();
     s.start('daily');
     expect(s.hud()).toMatchObject({ bestLabel: 'Today', best: '–' });
@@ -86,7 +89,7 @@ describe('Session', () => {
     expect(s.hud().best).toBe('0');
   });
 
-  it('picks up a new day\'s empty record when returning to the menu after midnight', () => {
+  it("picks up a new day's empty record when returning to the menu after midnight", () => {
     const store = memoryStore();
     let today = TODAY;
     const s = new Session({ store, today: () => today, randomSeed: () => 42 });
@@ -104,7 +107,10 @@ describe('Session', () => {
   it('does not read storage to build the HUD each frame', () => {
     const store = memoryStore();
     let reads = 0;
-    const counting: KeyValueStore = { get: (k) => (reads++, store.get(k)), set: (k, v) => store.set(k, v) };
+    const counting: KeyValueStore = {
+      get: (k) => (reads++, store.get(k)),
+      set: (k, v) => store.set(k, v),
+    };
     const s = session(counting);
     s.start('daily');
     reads = 0;
@@ -201,10 +207,20 @@ describe('Session', () => {
 
   it('reports no round and no time left on the title screen', () => {
     const s = session();
-    expect(s.hud()).toMatchObject({ roundLabel: '', timeLeft: 0, secondsLeft: '0.0 s', timerLabel: '' });
+    expect(s.hud()).toMatchObject({
+      roundLabel: '',
+      timeLeft: 0,
+      secondsLeft: '0.0 s',
+      timerLabel: '',
+    });
     s.start('endless');
     s.menu();
-    expect(s.hud()).toMatchObject({ roundLabel: '', timeLeft: 0, secondsLeft: '0.0 s', timerLabel: '' });
+    expect(s.hud()).toMatchObject({
+      roundLabel: '',
+      timeLeft: 0,
+      secondsLeft: '0.0 s',
+      timerLabel: '',
+    });
   });
 
   it('reports the round and the time left during play, refilling the timer when an orb is collected', () => {
@@ -218,7 +234,11 @@ describe('Session', () => {
     expect(s.hud().secondsLeft).toBe('3.4 s');
 
     tickUntil(s, 'collect', towardOrb);
-    expect(s.hud()).toMatchObject({ roundLabel: 'Round 2', timeLeft: 1, timerLabel: 'Round 2 · Endless' });
+    expect(s.hud()).toMatchObject({
+      roundLabel: 'Round 2',
+      timeLeft: 1,
+      timerLabel: 'Round 2 · Endless',
+    });
     s.tick(STILL);
     expect(s.hud().timeLeft).toBeCloseTo(1 - 1 / ROUND_TICKS, 5);
   });
@@ -240,7 +260,12 @@ describe('Session', () => {
     const s = session();
     s.start('endless');
     tickUntil(s, 'die');
-    expect(s.hud()).toMatchObject({ roundLabel: 'Round 1', timeLeft: 0, secondsLeft: '0.0 s', lowTime: false });
+    expect(s.hud()).toMatchObject({
+      roundLabel: 'Round 1',
+      timeLeft: 0,
+      secondsLeft: '0.0 s',
+      lowTime: false,
+    });
     expect(s.scene().lowTime).toBe(false);
     s.tick(STILL);
     expect(s.hud()).toMatchObject({ roundLabel: 'Round 1', timeLeft: 0 });
@@ -279,7 +304,7 @@ describe('Session', () => {
 });
 
 describe('Session presses', () => {
-  it('starts a Daily run from the title until today\'s counted attempt is done, and Endless after', () => {
+  it("starts a Daily run from the title until today's counted attempt is done, and Endless after", () => {
     const s = session();
     expect(s.press('confirm')).toEqual({ start: 'daily' });
     s.start('daily');
@@ -308,16 +333,19 @@ describe('Session presses', () => {
     expect(s.screen).toBe('dead');
   });
 
-  it.each(['confirm', 'skip'] as const)('skips the replay on a %s press and brings the death card back', (kind) => {
-    const s = session();
-    s.start('endless');
-    const result = runToCard(s);
-    s.watchReplay();
-    s.tick(STILL);
-    expect(s.press(kind)).toBe('skipped');
-    expect(s.screen).toBe('dead');
-    expect(s.tick(STILL)).toEqual([{ type: 'card', result }]);
-  });
+  it.each(['confirm', 'skip'] as const)(
+    'skips the replay on a %s press and brings the death card back',
+    (kind) => {
+      const s = session();
+      s.start('endless');
+      const result = runToCard(s);
+      s.watchReplay();
+      s.tick(STILL);
+      expect(s.press(kind)).toBe('skipped');
+      expect(s.screen).toBe('dead');
+      expect(s.tick(STILL)).toEqual([{ type: 'card', result }]);
+    },
+  );
 });
 
 describe('Session pad content', () => {
@@ -342,7 +370,8 @@ describe('Session replay', () => {
     expect(runToCard(s, towardOrb).score).toBeGreaterThan(0);
     s.watchReplay();
     const types = new Set<string>();
-    for (let i = 0; i < 20000 && s.screen === 'replay'; i++) for (const e of s.tick(STILL)) types.add(e.type);
+    for (let i = 0; i < 20000 && s.screen === 'replay'; i++)
+      for (const e of s.tick(STILL)) types.add(e.type);
     for (let i = 0; i < 5; i++) for (const e of s.tick(STILL)) types.add(e.type);
     expect([...types]).toEqual(['card']);
   });

@@ -1,4 +1,7 @@
-export type Palette = Record<'ink' | 'panel' | 'line' | 'text' | 'muted' | 'self' | 'echo' | 'orb' | 'danger' | 'erase', string>;
+export type Palette = Record<
+  'ink' | 'panel' | 'line' | 'text' | 'muted' | 'self' | 'echo' | 'orb' | 'danger' | 'erase',
+  string
+>;
 
 /**
  * The canvas colours, matching the custom properties on `:root` in style.css. Not read from the stylesheet,

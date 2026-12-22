@@ -39,12 +39,20 @@ const hudEl = {
 };
 
 const store = browserStore;
-const session = new Session({ store, today: () => dateKey(), randomSeed: () => (Math.random() * 2 ** 32) >>> 0 });
+const session = new Session({
+  store,
+  today: () => dateKey(),
+  randomSeed: () => (Math.random() * 2 ** 32) >>> 0,
+});
 const steering = new Steering();
 new Input(stage, steering);
 const renderer = new Renderer(byId<HTMLCanvasElement>('cv'), PALETTE);
 const audio = new Audio(store);
-const fx = new Effects({ palette: PALETTE, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, random: Math.random });
+const fx = new Effects({
+  palette: PALETTE,
+  reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+  random: Math.random,
+});
 const overlay = new Overlay(overlayEl);
 
 // ---------- Layout ----------
@@ -69,7 +77,10 @@ function place(el: HTMLElement, rect: Rect | null): void {
 function applyLayout(next: Layout): void {
   app.classList.toggle('phone', next.kind !== 'stage');
   app.classList.toggle('landscape', next.kind === 'landscape');
-  app.classList.toggle('pad-left', next.kind === 'landscape' && next.pad !== null && next.pad.x < next.arena.x);
+  app.classList.toggle(
+    'pad-left',
+    next.kind === 'landscape' && next.pad !== null && next.pad.x < next.arena.x,
+  );
   place(hudEl.header, next.hud);
   place(hudEl.timer, next.timer);
   place(overlayEl, next.sheet);
@@ -125,8 +136,15 @@ renderMute();
 // ---------- Screens ----------
 function showTitle(): void {
   session.menu();
-  const padSide = screenLayout.layout.kind === 'stage' ? null : { side: screenLayout.padSide, choose: (side: PadSide) => screenLayout.choosePadSide(side) };
-  overlay.showTitle(session.titleInfo(), { daily: () => startRun('daily'), endless: () => startRun('endless') }, padSide);
+  const padSide =
+    screenLayout.layout.kind === 'stage'
+      ? null
+      : { side: screenLayout.padSide, choose: (side: PadSide) => screenLayout.choosePadSide(side) };
+  overlay.showTitle(
+    session.titleInfo(),
+    { daily: () => startRun('daily'), endless: () => startRun('endless') },
+    padSide,
+  );
 }
 
 function startRun(mode: Mode): void {
@@ -169,7 +187,12 @@ function handle(events: SessionEvent[]): void {
   fx.play(events);
   audio.play(events);
   for (const ev of events) {
-    if (ev.type === 'card') overlay.showDeath(ev.result, { again: () => startRun(ev.result.mode), replay: startReplay, menu: showTitle });
+    if (ev.type === 'card')
+      overlay.showDeath(ev.result, {
+        again: () => startRun(ev.result.mode),
+        replay: startReplay,
+        menu: showTitle,
+      });
   }
 }
 

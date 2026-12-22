@@ -53,7 +53,8 @@ export class Joystick {
   }
 
   private offset(): { dx: number; dy: number; len: number } {
-    const dx = this.x - this.bx, dy = this.y - this.by;
+    const dx = this.x - this.bx,
+      dy = this.y - this.by;
     return { dx, dy, len: Math.hypot(dx, dy) };
   }
 

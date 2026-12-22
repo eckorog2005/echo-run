@@ -148,7 +148,15 @@ function portraitPhone(stage: Size): Regions {
   const padY = timer.y + TIMER_H + PHONE_GAP;
   const pad = { x: MARGIN, y: padY, width, height: Math.max(0, stage.height - padY) };
   const sheet = { x: 0, y: HUD_H, width: stage.width, height: stage.height - HUD_H };
-  return { kind: 'portrait', hud, arena, timer, pad, sheet, view: new ArenaView(true, scale, arena.x, arena.y) };
+  return {
+    kind: 'portrait',
+    hud,
+    arena,
+    timer,
+    pad,
+    sheet,
+    view: new ArenaView(true, scale, arena.x, arena.y),
+  };
 }
 
 function landscapePhone(stage: Size, padSide: PadSide): Regions {
@@ -167,10 +175,19 @@ function landscapePhone(stage: Size, padSide: PadSide): Regions {
   const timer = { x: hudX, y: MARGIN + height - TIMER_H, width: HUD_COL_W, height: TIMER_H };
   const pad = { x: padX, y: MARGIN, width: padW, height };
   const hudEnd = hudX + HUD_COL_W;
-  const sheet = padSide === 'right'
-    ? { x: hudEnd, y: 0, width: stage.width - hudEnd, height: stage.height }
-    : { x: 0, y: 0, width: hudX, height: stage.height };
-  return { kind: 'landscape', hud, arena, timer, pad, sheet, view: new ArenaView(false, scale, arena.x, arena.y) };
+  const sheet =
+    padSide === 'right'
+      ? { x: hudEnd, y: 0, width: stage.width - hudEnd, height: stage.height }
+      : { x: 0, y: 0, width: hudX, height: stage.height };
+  return {
+    kind: 'landscape',
+    hud,
+    arena,
+    timer,
+    pad,
+    sheet,
+    view: new ArenaView(false, scale, arena.x, arena.y),
+  };
 }
 
 function fitArena(stage: Size): { arena: Rect; view: ArenaView } {
@@ -195,7 +212,11 @@ export interface BannerBox {
   lineHeight: number;
 }
 
-export function wrapText(text: string, maxWidth: number, measure: (line: string) => number): string[] {
+export function wrapText(
+  text: string,
+  maxWidth: number,
+  measure: (line: string) => number,
+): string[] {
   const lines: string[] = [];
   let line = '';
   for (const word of text.split(' ')) {

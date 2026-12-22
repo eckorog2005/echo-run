@@ -14,216 +14,770 @@
   --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   color-scheme: dark;
 }
-*, *::before, *::after { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { height: 100dvh; }
-body { background: var(--ink); color: var(--text); font-family: var(--mono); font-size: 14px; }
-[hidden] { display: none !important; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  height: 100dvh;
+}
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+[hidden] {
+  display: none !important;
+}
 
 .app {
-  height: 100%; max-width: 1100px; margin: 0 auto;
-  display: flex; flex-direction: column; gap: 12px;
+  height: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding-inline: 16px;
-  padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-block: calc(12px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px));
 }
-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-h1 { font-family: var(--display); font-weight: 800; font-size: clamp(18px, 3vw, 24px); letter-spacing: .02em; margin: 0; }
-h1 span { color: var(--echo); }
-.mode-chip { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
-.mode-chip:empty { display: none; }
-.stats { display: flex; gap: 20px; align-items: center; margin-left: auto; }
-.stat { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.stat small { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
-.stat b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.stat.echoes b { color: var(--echo); }
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(18px, 3vw, 24px);
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+h1 span {
+  color: var(--echo);
+}
+.mode-chip {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.mode-chip:empty {
+  display: none;
+}
+.stats {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin-left: auto;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.stat small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.stat b {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stat.echoes b {
+  color: var(--echo);
+}
 
-button { cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--echo); outline-offset: 3px; }
-.icon-btn, .ghost-btn {
-  background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
-  font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 8px 10px;
+button {
+  cursor: pointer;
 }
-.icon-btn:hover, .ghost-btn:hover { color: var(--text); border-color: var(--muted); }
-.primary, .secondary { font: 800 14px var(--display); letter-spacing: .04em; border-radius: 10px; padding: 14px 20px; }
-.primary { color: var(--ink); background: var(--self); border: 0; }
-.primary:hover { filter: brightness(1.08); }
-.secondary { color: var(--text); background: transparent; border: 1px solid var(--line); }
-.secondary:hover { border-color: var(--muted); }
+button:focus-visible {
+  outline: 2px solid var(--echo);
+  outline-offset: 3px;
+}
+.icon-btn,
+.ghost-btn {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 10px;
+}
+.icon-btn:hover,
+.ghost-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.primary,
+.secondary {
+  font: 800 14px var(--display);
+  letter-spacing: 0.04em;
+  border-radius: 10px;
+  padding: 14px 20px;
+}
+.primary {
+  color: var(--ink);
+  background: var(--self);
+  border: 0;
+}
+.primary:hover {
+  filter: brightness(1.08);
+}
+.secondary {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+.secondary:hover {
+  border-color: var(--muted);
+}
 
 .stage {
-  position: relative; flex: 1; min-height: 0; border-radius: 14px; overflow: hidden;
-  background: var(--panel); border: 1px solid var(--line);
-  touch-action: none; user-select: none; -webkit-user-select: none;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 .overlay {
-  position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow-y: auto;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
   background: color-mix(in srgb, var(--ink) 62%, transparent);
 }
-.card { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
-.rules, .play { display: contents; }
+.card {
+  max-width: 420px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rules,
+.play {
+  display: contents;
+}
 .app:not(.phone) .card {
-  max-width: 500px; margin: auto; padding: 24px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  max-width: 500px;
+  margin: auto;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   box-shadow: 0 16px 40px color-mix(in srgb, var(--ink) 70%, transparent);
 }
-.app:not(.phone) .card .hint { margin-left: auto; }
-.card h2 { font-family: var(--display); font-weight: 800; font-size: clamp(26px, 6vw, 38px); line-height: 1.05; margin: 0; text-wrap: balance; }
-.card h2 em { font-style: normal; color: var(--echo); }
-.card p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 13px; }
-.card p strong { color: var(--text); font-weight: 600; }
-.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
-.legend li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: center; }
-.dot { width: 12px; height: 12px; border-radius: 50%; }
-.dot.self { background: var(--self); }
-.dot.echo { background: var(--echo); }
-.dot.orb { background: var(--orb); box-shadow: 0 0 10px var(--orb); }
-.dot.erase { border: 2.5px solid var(--erase); border-radius: 2px; transform: rotate(45deg) scale(.85); }
-.daily { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
-.daily small { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--orb); }
-.share { display: flex; gap: 8px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 8px 12px; }
-.share code { flex: 1; min-width: 0; font: 12px var(--mono); color: var(--text); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.headline { display: contents; }
-.big { font-family: var(--display); font-weight: 800; font-size: 56px; line-height: 1; color: var(--orb); font-variant-numeric: tabular-nums; }
-.badge { align-self: flex-start; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); background: var(--orb); padding: 4px 8px; border-radius: 4px; font-weight: 600; }
-.badge.muted { background: var(--line); color: var(--text); }
-.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-kbd { font: 600 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 6px; color: var(--text); }
-.hint { font-size: 11px; color: var(--muted); }
-footer { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.app:not(.phone) .card .hint {
+  margin-left: auto;
+}
+.card h2 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(26px, 6vw, 38px);
+  line-height: 1.05;
+  margin: 0;
+  text-wrap: balance;
+}
+.card h2 em {
+  font-style: normal;
+  color: var(--echo);
+}
+.card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 13px;
+}
+.card p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.legend li {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.dot.self {
+  background: var(--self);
+}
+.dot.echo {
+  background: var(--echo);
+}
+.dot.orb {
+  background: var(--orb);
+  box-shadow: 0 0 10px var(--orb);
+}
+.dot.erase {
+  border: 2.5px solid var(--erase);
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.85);
+}
+.daily {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.daily small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--orb);
+}
+.share {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 8px 8px 12px;
+}
+.share code {
+  flex: 1;
+  min-width: 0;
+  font: 12px var(--mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.headline {
+  display: contents;
+}
+.big {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--orb);
+  font-variant-numeric: tabular-nums;
+}
+.badge {
+  align-self: flex-start;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--orb);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.badge.muted {
+  background: var(--line);
+  color: var(--text);
+}
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+kbd {
+  font: 600 11px var(--mono);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: var(--text);
+}
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+footer {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 
 @media (max-width: 520px) {
-  .stats { gap: 14px; }
-  .big { font-size: 44px; }
-  .primary, .secondary { padding: 12px 16px; }
+  .stats {
+    gap: 14px;
+  }
+  .big {
+    font-size: 44px;
+  }
+  .primary,
+  .secondary {
+    padding: 12px 16px;
+  }
 }
 
 /* One thin HUD row on narrow or short screens so the arena gets the height. */
 @media (max-width: 520px), (max-height: 480px) {
-  .app { gap: 8px; padding-block: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)); }
-  header { gap: 4px 8px; }
-  h1 { font-size: 16px; }
-  .mode-chip { font-size: 10px; padding: 2px 8px; }
-  .stats { gap: 10px; }
-  .stat b { font-size: 15px; }
-  .icon-btn { padding: 6px 8px; }
+  .app {
+    gap: 8px;
+    padding-block: calc(8px + env(safe-area-inset-top, 0px))
+      calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  header {
+    gap: 4px 8px;
+  }
+  h1 {
+    font-size: 16px;
+  }
+  .mode-chip {
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  .stats {
+    gap: 10px;
+  }
+  .stat b {
+    font-size: 15px;
+  }
+  .icon-btn {
+    padding: 6px 8px;
+  }
 }
 
 /* Landscape phones: the arena is height-limited, so the HUD moves to a side column and the arena gets the full height. */
 @media (orientation: landscape) and (max-height: 480px) {
   .app {
-    flex-direction: row; max-width: none; gap: 10px;
-    padding-block: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-bottom, 0px));
-    padding-inline: calc(10px + env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-right, 0px));
+    flex-direction: row;
+    max-width: none;
+    gap: 10px;
+    padding-block: calc(8px + env(safe-area-inset-top, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px));
+    padding-inline: calc(10px + env(safe-area-inset-left, 0px))
+      calc(10px + env(safe-area-inset-right, 0px));
   }
-  header { flex: none; width: 128px; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 8px; }
-  .mode-chip { border-radius: 8px; line-height: 1.4; }
-  .stats { flex-direction: column; align-items: flex-start; margin-left: 0; gap: 6px; width: 100%; }
-  .stat { flex-direction: row; align-items: baseline; justify-content: space-between; width: 100%; gap: 8px; }
-  .icon-btn { width: 100%; }
+  header {
+    flex: none;
+    width: 128px;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .mode-chip {
+    border-radius: 8px;
+    line-height: 1.4;
+  }
+  .stats {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-left: 0;
+    gap: 6px;
+    width: 100%;
+  }
+  .stat {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 100%;
+  }
 }
 
 /* Portrait phones: the stage fills the safe area and main.ts places the HUD, mode chip, and overlay from the layout. */
-.mute-icon { display: none; }
-.mute .sound-off, .mute[aria-pressed="true"] .sound-on { display: none; }
-.mute[aria-pressed="true"] .sound-off { display: inline; }
-.app.phone {
-  position: relative; max-width: none; gap: 0;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+.mute-icon {
+  display: none;
 }
-.app.phone header { position: absolute; z-index: 1; flex-wrap: nowrap; gap: 12px; }
-.app.phone h1 { font-size: 15px; }
-.app.phone .stats { gap: 16px; }
-.app.phone .stat small { font-size: 9px; }
-.app.phone .stat b { font-size: 16px; }
-.app.phone .mode-chip { display: none; }
-.timer { display: none; }
-.app.phone .timer { position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-.timer-row { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.timer-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.timer-secs { color: var(--text); font-variant-numeric: tabular-nums; }
-.timer-track { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.timer-fill { height: 100%; background: var(--orb); }
-.timer-fill.low { background: var(--danger); }
-.timer.idle { visibility: hidden; }
-.app.phone .mute { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 12px; }
-.app.phone .mute-icon { display: block; }
-.app.phone #mute-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.app.phone .stage { border: 0; border-radius: 0; background: var(--ink); overflow: visible; }
+.mute .sound-off,
+.mute[aria-pressed='true'] .sound-on {
+  display: none;
+}
+.mute[aria-pressed='true'] .sound-off {
+  display: inline;
+}
+.app.phone {
+  position: relative;
+  max-width: none;
+  gap: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.app.phone header {
+  position: absolute;
+  z-index: 1;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.app.phone h1 {
+  font-size: 15px;
+}
+.app.phone .stats {
+  gap: 16px;
+}
+.app.phone .stat small {
+  font-size: 9px;
+}
+.app.phone .stat b {
+  font-size: 16px;
+}
+.app.phone .mode-chip {
+  display: none;
+}
+.timer {
+  display: none;
+}
+.app.phone .timer {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.timer-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.timer-row span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timer-secs {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.timer-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  background: var(--orb);
+}
+.timer-fill.low {
+  background: var(--danger);
+}
+.timer.idle {
+  visibility: hidden;
+}
+.app.phone .mute {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+.app.phone .mute-icon {
+  display: block;
+}
+.app.phone #mute-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app.phone .stage {
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  overflow: visible;
+}
 /* main.ts places the overlay beside or below the HUD; the card's negative margin runs the sheet under the home indicator. */
 .app.phone .overlay {
-  z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 0; overflow: visible;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0;
+  overflow: visible;
   background: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 .app.phone .card {
-  max-width: none; max-height: min(85dvh, 100%); overflow-y: auto; overscroll-behavior: contain;
+  max-width: none;
+  max-height: min(85dvh, 100%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
-  background: var(--panel); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
   padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 -12px 32px color-mix(in srgb, var(--ink) 70%, transparent);
 }
-.app.phone .card h2 { font-size: 26px; }
+.app.phone .card h2 {
+  font-size: 26px;
+}
 /* Pinned so the actions stay in thumb reach while a tall sheet scrolls. */
 .app.phone .card .row {
-  position: sticky; bottom: env(safe-area-inset-bottom, 0px); background: var(--panel); padding-top: 8px;
+  position: sticky;
+  bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--panel);
+  padding-top: 8px;
   /* Fills the home-indicator strip below the pinned row so scrolled text can't show through it. */
   box-shadow: 0 env(safe-area-inset-bottom, 0px) 0 var(--panel);
 }
-.app.phone .card button { min-height: 44px; }
-.app.phone footer { display: none; }
+.app.phone .card button {
+  min-height: 44px;
+}
+.app.phone footer {
+  display: none;
+}
 
 /* A short death sheet keeps as much of the arena as possible visible, including the echo that caught the player. */
-.app.phone .card.death { gap: 8px; padding-top: 14px; }
-.app.phone .card.death .headline { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 6px; align-items: end; }
-.app.phone .card.death .headline .badge { grid-column: 1; justify-self: start; }
-.app.phone .card.death .headline h2 { grid-column: 1; }
-.app.phone .card.death .headline .big { grid-column: 2; grid-row: 1 / span 2; }
-.app.phone .card.death h2 { font-size: 19px; }
-.app.phone .card.death .big { font-size: 34px; }
-.app.phone .card.death p { font-size: 12px; line-height: 1.5; }
-.app.phone .card.death .row { flex-wrap: nowrap; gap: 8px; padding-top: 4px; }
-.app.phone .card.death .row button { padding: 0 12px; font-size: 12px; white-space: nowrap; }
-.app.phone .card.death .row .primary { flex: 1; }
-.pad-side { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
-.pad-side small { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
-.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
-.seg button { background: transparent; color: var(--muted); border: 0; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 0 16px; min-height: 44px; }
-.seg button[aria-pressed="true"] { background: var(--line); color: var(--text); }
-#timer-round { display: none; }
+.app.phone .card.death {
+  gap: 8px;
+  padding-top: 14px;
+}
+.app.phone .card.death .headline {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: end;
+}
+.app.phone .card.death .headline .badge {
+  grid-column: 1;
+  justify-self: start;
+}
+.app.phone .card.death .headline h2 {
+  grid-column: 1;
+}
+.app.phone .card.death .headline .big {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.app.phone .card.death h2 {
+  font-size: 19px;
+}
+.app.phone .card.death .big {
+  font-size: 34px;
+}
+.app.phone .card.death p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.app.phone .card.death .row {
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.app.phone .card.death .row button {
+  padding: 0 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.app.phone .card.death .row .primary {
+  flex: 1;
+}
+.pad-side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.pad-side small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.seg {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  flex: none;
+}
+.seg button {
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 16px;
+  min-height: 44px;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--line);
+  color: var(--text);
+}
+#timer-round {
+  display: none;
+}
 
 /* Landscape phones: the HUD is a column beside the arena, with the timer at its foot. */
-.app.phone.landscape header { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; }
-.app.phone.landscape h1 { font-size: 14px; }
-.app.phone.landscape .mode-chip { display: block; align-self: flex-start; font-size: 9px; padding: 3px 8px; border-radius: 8px; line-height: 1.4; }
-.app.phone.landscape .mode-chip:empty { display: none; }
-.app.phone.landscape .stats { flex: 1; flex-direction: column; align-items: stretch; margin-left: 0; gap: 6px; }
-.app.phone.landscape .stat { flex-direction: row; align-items: baseline; justify-content: space-between; }
-.app.phone.landscape .stat b { font-size: 18px; }
-.app.phone.landscape .mute { width: 100%; margin-top: auto; }
-.app.phone.landscape .timer-row { font-size: 9px; }
-.app.phone.landscape #timer-label { display: none; }
-.app.phone.landscape #timer-round { display: inline; }
-.app.phone.landscape .card { width: min(100%, 560px); align-self: center; border-inline: 1px solid var(--line); }
+.app.phone.landscape header {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.app.phone.landscape h1 {
+  font-size: 14px;
+}
+.app.phone.landscape .mode-chip {
+  display: block;
+  align-self: flex-start;
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  line-height: 1.4;
+}
+.app.phone.landscape .mode-chip:empty {
+  display: none;
+}
+.app.phone.landscape .stats {
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  margin-left: 0;
+  gap: 6px;
+}
+.app.phone.landscape .stat {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.app.phone.landscape .stat b {
+  font-size: 18px;
+}
+.app.phone.landscape .mute {
+  width: 100%;
+  margin-top: auto;
+}
+.app.phone.landscape .timer-row {
+  font-size: 9px;
+}
+.app.phone.landscape #timer-label {
+  display: none;
+}
+.app.phone.landscape #timer-round {
+  display: inline;
+}
+.app.phone.landscape .card {
+  width: min(100%, 560px);
+  align-self: center;
+  border-inline: 1px solid var(--line);
+}
 /* The title card is too tall to stack in landscape, so it floats centred in two columns: rules beside the daily status and actions. */
 .app.phone.landscape .card.title {
-  width: min(100% - 16px, 620px); max-height: calc(100% - 16px); margin: auto;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start;
-  border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  width: min(100% - 16px, 620px);
+  max-height: calc(100% - 16px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
 }
-.app.phone.landscape .card.title .rules, .app.phone.landscape .card.title .play { display: flex; flex-direction: column; gap: 10px; }
-.app.phone.landscape .card.title h2 { font-size: 22px; }
-.app.phone.landscape .card.title p, .app.phone.landscape .card.title .legend { font-size: 12px; line-height: 1.45; }
-.app.phone.landscape .card.title .legend { gap: 6px; }
-.app.phone.landscape .card.title .daily, .app.phone.landscape .card.title .pad-side { padding-top: 10px; }
-.app.phone.landscape .card.title .daily { border-top: 0; padding-top: 0; }
-.app.phone.landscape .card.title .row { bottom: 0; box-shadow: none; flex-wrap: nowrap; gap: 8px; }
-.app.phone.landscape .card.title .row button { flex: 1; padding: 0 12px; white-space: nowrap; }
+.app.phone.landscape .card.title .rules,
+.app.phone.landscape .card.title .play {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.app.phone.landscape .card.title h2 {
+  font-size: 22px;
+}
+.app.phone.landscape .card.title p,
+.app.phone.landscape .card.title .legend {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.app.phone.landscape .card.title .legend {
+  gap: 6px;
+}
+.app.phone.landscape .card.title .daily,
+.app.phone.landscape .card.title .pad-side {
+  padding-top: 10px;
+}
+.app.phone.landscape .card.title .daily {
+  border-top: 0;
+  padding-top: 0;
+}
+.app.phone.landscape .card.title .row {
+  bottom: 0;
+  box-shadow: none;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.app.phone.landscape .card.title .row button {
+  flex: 1;
+  padding: 0 12px;
+  white-space: nowrap;
+}
 /* After a death the pad is idle, so the sheet sits over the pad's corner and leaves most of the arena in view. */
-.app.phone.landscape .card.death { width: min(100%, 380px); align-self: flex-end; }
-.app.phone.landscape.pad-left .card.death { align-self: flex-start; }
+.app.phone.landscape .card.death {
+  width: min(100%, 380px);
+  align-self: flex-end;
+}
+.app.phone.landscape.pad-left .card.death {
+  align-self: flex-start;
+}
 
 /* Touch screens have no Space key. */
 @media (hover: none) and (pointer: coarse) {
-  .hint { display: none; }
-  footer { display: none; }
+  .hint {
+    display: none;
+  }
+  footer {
+    display: none;
+  }
 }

@@ -11,7 +11,10 @@ export class Renderer {
   private ch = 0;
   private dpr = 1;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly C: Palette) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly C: Palette,
+  ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D is not available');
     this.ctx = ctx;
@@ -35,7 +38,8 @@ export class Renderer {
     const ctx = this.ctx;
     ctx.beginPath();
     for (let i = 0; i + 1 < len; i += 4) {
-      const x = pts[i] ?? 0, y = pts[i + 1] ?? 0;
+      const x = pts[i] ?? 0,
+        y = pts[i + 1] ?? 0;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
@@ -63,7 +67,8 @@ export class Renderer {
     ctx.fillStyle = C.ink;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
     ctx.fillStyle = C.line;
-    for (let x = 50; x < WORLD_W; x += 50) for (let y = 50; y < WORLD_H; y += 50) ctx.fillRect(x - 1, y - 1, 2, 2);
+    for (let x = 50; x < WORLD_W; x += 50)
+      for (let y = 50; y < WORLD_H; y += 50) ctx.fillRect(x - 1, y - 1, 2, 2);
     ctx.strokeStyle = C.line;
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, WORLD_W - 2, WORLD_H - 2);
@@ -205,7 +210,9 @@ export class Renderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const lines = wrapText(scene.banner, box.maxWidth, (t) => ctx.measureText(t).width);
-      lines.forEach((line, i) => ctx.fillText(line, box.x + sh.x, box.y + sh.y + i * box.lineHeight));
+      lines.forEach((line, i) =>
+        ctx.fillText(line, box.x + sh.x, box.y + sh.y + i * box.lineHeight),
+      );
       ctx.globalAlpha = 1;
     }
 

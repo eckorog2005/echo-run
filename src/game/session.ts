@@ -97,7 +97,10 @@ function isLowTime(left: number): boolean {
 /** A few looping figure-eight echoes behind the title menu. */
 function demoEchoes(): Echo[] {
   const specs: [number, number, number, number, number][] = [
-    [3, 2, 300, 210, 0], [2, 3, 360, 250, 1.3], [1, 2, 220, 280, 2.1], [4, 3, 400, 180, 0.6],
+    [3, 2, 300, 210, 0],
+    [2, 3, 360, 250, 1.3],
+    [1, 2, 220, 280, 2.1],
+    [4, 3, 400, 180, 0.6],
   ];
   return specs.map(([a, b, rx, ry, ph], k) => {
     const len = 420 + k * 60;
@@ -251,7 +254,14 @@ export class Session {
         outcome = { kind: 'counted', shareLine: shareText(this.today, rec) };
       }
     }
-    this.result = { mode: this.mode, outcome, cause, score: g.score, erased: g.erased, best: this.endlessBest };
+    this.result = {
+      mode: this.mode,
+      outcome,
+      cause,
+      score: g.score,
+      erased: g.erased,
+      best: this.endlessBest,
+    };
     this._screen = 'dead';
     this.cardIn = CARD_DELAY_TICKS;
   }
@@ -259,7 +269,12 @@ export class Session {
   hud(): Hud {
     const g = this._screen === 'title' ? null : this.game;
     const daily = this.mode === 'daily';
-    const running = this._screen === 'replay' && this.replay ? this.replay.state : this._screen === 'play' ? g : null;
+    const running =
+      this._screen === 'replay' && this.replay
+        ? this.replay.state
+        : this._screen === 'play'
+          ? g
+          : null;
     const lastRun = running ?? g;
     const left = running ? timeLeft(running) : 0;
     const roundLabel = lastRun ? `Round ${lastRun.round + 1}` : '';
@@ -269,7 +284,12 @@ export class Session {
       echoes: g ? g.echoes.length : 0,
       bestLabel: daily ? 'Today' : 'Best',
       best: daily ? (this.daily ? String(this.daily.score) : '–') : String(this.endlessBest),
-      mode: this._screen === 'title' ? '' : daily ? `Daily · ${this.today}${this.practice ? ' · practice' : ''}` : 'Endless',
+      mode:
+        this._screen === 'title'
+          ? ''
+          : daily
+            ? `Daily · ${this.today}${this.practice ? ' · practice' : ''}`
+            : 'Endless',
       roundLabel,
       timeLeft: left,
       secondsLeft: `${(left * ROUND_TICKS * TICK).toFixed(1)} s`,
@@ -299,19 +319,36 @@ export class Session {
       const fadeTicks = g.eraser ? ERASER_BANNER_TICKS : GRACE_TICKS;
       return {
         ...this.runScene(g, playing),
-        banner: g.eraser ? 'eraser up: grab it to delete your oldest echo' : `echo #${g.echoes.length} joins`,
+        banner: g.eraser
+          ? 'eraser up: grab it to delete your oldest echo'
+          : `echo #${g.echoes.length} joins`,
         bannerAlpha: playing && g.echoes.length ? Math.max(0, 1 - g.roundTick / fadeTicks) : 0,
         pad: playing ? STEER : null,
       };
     }
     return {
-      echoes: this.demo, route: EMPTY, routeLen: 0, player: null, trail: [], orb: null, eraser: null,
-      timeLeft: 0, lowTime: false, killerN: null, numbered: false, banner: null, bannerAlpha: 0, pad: STEER,
+      echoes: this.demo,
+      route: EMPTY,
+      routeLen: 0,
+      player: null,
+      trail: [],
+      orb: null,
+      eraser: null,
+      timeLeft: 0,
+      lowTime: false,
+      killerN: null,
+      numbered: false,
+      banner: null,
+      bannerAlpha: 0,
+      pad: STEER,
     };
   }
 
   /** The parts of a play or replay frame that come straight from a GameState. */
-  private runScene(g: GameState, showPlayer: boolean): Omit<Scene, 'banner' | 'bannerAlpha' | 'pad'> {
+  private runScene(
+    g: GameState,
+    showPlayer: boolean,
+  ): Omit<Scene, 'banner' | 'bannerAlpha' | 'pad'> {
     const left = showPlayer ? timeLeft(g) : 0;
     return {
       echoes: g.echoes,
